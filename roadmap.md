@@ -1,5 +1,12 @@
 # Phase 0 — Security and data integrity
 
+## P5.6 — Staging-only harness (current request)
+- [ ] Build guarded, manual-only harness using synthetic fixtures and real staging RPCs
+- [ ] Verify claiming, concurrency, leases, completion/failure, retry/history and dead letters
+- [ ] Verify inbound idempotency, rollback and organisation/business isolation
+- [ ] Investigate administrative identities; preserve original unconfirmed account and retry duplicate signup
+- [ ] Record before/after evidence, failures, remaining risks and credits; stop without sender activation
+
 - [x] Private cron authentication and managed schedule replacement
 - [x] Parent dashboard onboarding guard
 - [x] Canonical Nova / Iris identity
