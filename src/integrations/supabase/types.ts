@@ -683,6 +683,8 @@ export type Database = {
           created_at: string
           delivery_generation: string
           event_id: string
+          held: boolean
+          hold_reason: string | null
           id: string
           is_test: boolean
           last_error: string | null
@@ -711,6 +713,8 @@ export type Database = {
           created_at?: string
           delivery_generation?: string
           event_id: string
+          held?: boolean
+          hold_reason?: string | null
           id?: string
           is_test?: boolean
           last_error?: string | null
@@ -739,6 +743,8 @@ export type Database = {
           created_at?: string
           delivery_generation?: string
           event_id?: string
+          held?: boolean
+          hold_reason?: string | null
           id?: string
           is_test?: boolean
           last_error?: string | null
@@ -952,6 +958,7 @@ export type Database = {
       automation_idempotency_keys: {
         Row: {
           action: string
+          business_id: string | null
           completed_at: string | null
           created_at: string
           credential_id: string
@@ -968,6 +975,7 @@ export type Database = {
         }
         Insert: {
           action: string
+          business_id?: string | null
           completed_at?: string | null
           created_at?: string
           credential_id: string
@@ -984,6 +992,7 @@ export type Database = {
         }
         Update: {
           action?: string
+          business_id?: string | null
           completed_at?: string | null
           created_at?: string
           credential_id?: string
@@ -1062,6 +1071,53 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      automation_workflow_opt_ins: {
+        Row: {
+          business_id: string
+          organization_id: string
+          workflow_id: string
+        }
+        Insert: {
+          business_id: string
+          organization_id: string
+          workflow_id: string
+        }
+        Update: {
+          business_id?: string
+          organization_id?: string
+          workflow_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_workflow_opt_ins_business_id_organization_id_fkey"
+            columns: ["business_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "automation_workflow_opt_ins_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_workflow_opt_ins_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_platform_workflow_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_workflow_opt_ins_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_workflows"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       automation_workflow_run_steps: {
         Row: {
@@ -3515,6 +3571,85 @@ export type Database = {
           p_max_retries?: number
           p_n8n_execution?: string
           p_ok: boolean
+        }
+        Returns: string
+      }
+      p56_claim: {
+        Args: { p_generation: string; p_limit?: number; p_provider?: string }
+        Returns: {
+          attempt_count: number
+          business_id: string
+          completed_at: string | null
+          created_at: string
+          delivery_generation: string
+          event_id: string
+          held: boolean
+          hold_reason: string | null
+          id: string
+          is_test: boolean
+          last_error: string | null
+          last_status_code: number | null
+          lease_token: string | null
+          legacy_id: string | null
+          locked_until: string | null
+          max_attempts: number
+          next_attempt_at: string
+          organization_id: string
+          provider: string
+          provider_reference: string | null
+          replay_token: string | null
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          result: Json | null
+          started_at: string | null
+          status: string
+          workflow_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "automation_deliveries"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      p56_cleanup: { Args: never; Returns: Json }
+      p56_expire: { Args: never; Returns: number }
+      p56_finish: {
+        Args: {
+          p_error?: string
+          p_http?: number
+          p_id: string
+          p_key_id?: string
+          p_ok: boolean
+          p_reference?: string
+          p_token: string
+        }
+        Returns: string
+      }
+      p56_hold_unknown: {
+        Args: { p_id: string; p_token: string }
+        Returns: string
+      }
+      p56_inbound: {
+        Args: {
+          p_action: string
+          p_body: Json
+          p_fingerprint: string
+          p_hash: string
+          p_key: string
+        }
+        Returns: Json
+      }
+      p56_native: { Args: { p_id: string; p_token: string }; Returns: Json }
+      p56_recover: {
+        Args: {
+          p_action: string
+          p_business: string
+          p_evidence?: string
+          p_id: string
+          p_note: string
+          p_org: string
         }
         Returns: string
       }

@@ -8,6 +8,13 @@
       "when": 1795721950175,
       "tag": "0000_p56_staging_baseline_restore_signup_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795722374680,
+      "tag": "0001_p56_candidate_runtime_staging",
+      "breakpoints": true
     }
   ]
 }

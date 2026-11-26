@@ -22,3 +22,4 @@
 - Keep hold-stage automation SQL outside migration discovery and exercise it only on loopback PostgreSQL; legacy sender fencing requires a separate approved activation because changing the live claimer would violate the cutover hold.
 - Treat expired outbound leases as unknown outcomes, never automatically reclaim them; recovery requires receiver evidence because a timed-out request may have succeeded remotely.
 - Commit inbound side effects and their idempotent response in one database transaction; a lease around separate HTTP writes cannot guarantee crash-safe deduplication.
+- Hold-stage automation SQL may run outside loopback only in the owner-approved isolated staging backend, never production, because staging approval was explicit and production isolation is the boundary.
