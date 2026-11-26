@@ -1,0 +1,125 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795261048126,
+      "tag": "0000_p1_brief_claims_opportunity_identity_task_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795261195957,
+      "tag": "0001_p1_reusable_agent_execution_control",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795261400865,
+      "tag": "0002_p1_claim_validation_and_admin_reset",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795261605227,
+      "tag": "0003_p1_authenticated_role_lookup",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795265855288,
+      "tag": "0004_p2_organisation_foundation_and_preserved_storage",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795265915502,
+      "tag": "0005_p2_authorised_organisation_operations",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795266011458,
+      "tag": "0006_p2_scope_validation_and_shared_task_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795266231313,
+      "tag": "0007_p2_retire_legacy_access_and_verify_preservation",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795266600522,
+      "tag": "0008_p2_membership_lock_and_shared_regeneration",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795266693382,
+      "tag": "0009_p2_linked_record_and_social_persistence_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795267670397,
+      "tag": "0010_p3_multi_business_brain",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795267929614,
+      "tag": "0011_p3_business_guard_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795533689369,
+      "tag": "0012_p4_native_agent_orchestration",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795542923088,
+      "tag": "0013_p5_central_n8n_automation",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795605634531,
+      "tag": "0014_p56_canonical_automation_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795607286867,
+      "tag": "0015_p56_cutover_snapshot_store",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795607321823,
+      "tag": "0016_p56_snapshot_seal_once",
+      "breakpoints": true
+    }
+  ]
+}
