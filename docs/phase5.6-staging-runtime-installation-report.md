@@ -62,3 +62,14 @@ Not re-measured: this project has no read access to the production database. No 
 - Sign-up trigger behaviour unverified (§5).
 - Opt-in table relies on RLS only (§3).
 - Staging Drizzle numbering differs from production.
+
+## Addendum — Sign-up functional test (owner-supplied mailbox)
+- Genuine sign-up through the public auth endpoint with `onomep56owner@securecloudweb.net` → HTTP 200, user `99b20fd4-abc1-4391-8547-02144c89588d`, email unconfirmed.
+- Trigger result: exactly 1 profile row for that user (`full_name` = "P56 Synthetic Owner"); auth.users = 1, profiles = 1.
+- Side effects: user_roles 0, organization memberships 0 — the trigger grants no roles.
+- Duplicate: an immediate repeat was rate-limited (429). A repeat after 60 s returned the same user ID; counts stayed at 1 user / 1 profile. No duplicate profile.
+- Privilege: `handle_new_user()` EXECUTE is false for anon and authenticated; not reachable as an RPC.
+- Staging-only: the account exists only in `ycfgrzuiyebmnwksnekl`.
+- Synthetic account inventory: 1 (owner tier candidate, unconfirmed, no organisation yet). Member, cross-org and platform-admin tiers not yet created.
+- Cleanup procedure (not yet run): delete the user through the backend's user management (Cloud → Users); `profiles` cascades. Never edit auth rows by SQL.
+- Two emails were sent to the owner's inbox (confirmation + resend).
