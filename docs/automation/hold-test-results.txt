@@ -1,0 +1,135 @@
+bun test v1.4.4 (38afee6c8)
+
+src/lib/phase0.test.js:
+(pass) Phase 0 security rules > missing, malformed, incorrect, and public-key cron credentials return 401 [1.40ms]
+(pass) Phase 0 security rules > valid private cron bearer passes and missing configuration fails closed [0.20ms]
+(pass) Phase 0 security rules > missing and incomplete profiles require onboarding, completed profiles do not [0.05ms]
+(pass) Phase 0 security rules > Nova is social and Iris is research, including paused alias resolution [0.49ms]
+(pass) Phase 0 security rules > paused agents and unknown agents cannot receive generated assignments [0.06ms]
+(pass) Phase 0 security rules > missing search or AI credentials produce structured errors without external work [0.56ms]
+(pass) Phase 0 security rules > incomplete business and missing keywords are configuration errors [0.78ms]
+(pass) Phase 0 security rules > search, AI, rate-limit, and genuine no-results remain distinct [2.19ms]
+(pass) Phase 0 security rules > paused Scout, Social, replies, and CEO do not call providers or persist work [2.71ms]
+(pass) Phase 0 security rules > brief synthesis excludes paused social reads and generated assignments [40.87ms]
+
+src/lib/phase1.test.js:
+(pass) P1 timezone business-date rules > Los Angeles uses the previous business date before local midnight [0.84ms]
+(pass) P1 timezone business-date rules > Kiritimati uses the next business date east of UTC [0.31ms]
+(pass) P1 timezone business-date rules > midnight is hour zero, not twenty-four [0.24ms]
+(pass) P1 timezone business-date rules > spring DST skips 02:00 without changing the business date [0.49ms]
+(pass) P1 timezone business-date rules > fall DST repeats the hour on the same business date [0.28ms]
+(pass) P1 timezone business-date rules > invalid timezone fails instead of using UTC [0.18ms]
+(pass) P1 finding identity rules > tracking and fragments do not create another source [0.15ms]
+(pass) P1 finding identity rules > meaningful source identifiers and path case remain distinct [0.05ms]
+(pass) P1 finding identity rules > non-web and credential-bearing sources are rejected [0.02ms]
+(pass) P1 task status rules > pending is supported [0.15ms]
+(pass) P1 task status rules > in_progress is supported
+(pass) P1 task status rules > blocked is supported
+(pass) P1 task status rules > done is supported
+(pass) P1 task status rules > archived is supported
+(pass) P1 task status rules > unsupported task states fail validation [0.57ms]
+(pass) P1 task status rules > archived and done are excluded from open assignments [0.04ms]
+
+src/lib/phase2.test.js:
+(pass) the five approved membership roles are the only roles [0.03ms]
+(pass) owner can administer organisation settings [0.03ms]
+(pass) admin can administer organisation settings
+(pass) manager cannot administer organisation settings
+(pass) member cannot administer organisation settings
+(pass) viewer cannot administer organisation settings
+(pass) owner can start agents [0.01ms]
+(pass) admin can start agents
+(pass) manager can start agents
+(pass) member cannot start agents
+(pass) viewer cannot start agents
+(pass) viewers cannot review records [0.03ms]
+(pass) members can review records [0.01ms]
+(pass) unknown roles fail closed [0.02ms]
+(pass) member can edit own manual task [0.03ms]
+(pass) member cannot edit another user's task
+(pass) member cannot edit a generated task [0.01ms]
+(pass) member cannot edit a brief-linked task [0.01ms]
+(pass) viewer cannot edit any task
+(pass) manager can edit team tasks
+(pass) forged non-UUID tenant identifiers fail validation [0.13ms]
+(pass) selection hints produce different cache identities for each organisation [0.10ms]
+
+src/lib/phase3.test.js:
+(pass) business prompt override wins over organisation default [0.06ms]
+(pass) organisation default prompt applies when business has no override [0.02ms]
+(pass) a pause at organisation level cannot be re-enabled by a business override [0.04ms]
+(pass) a business-level pause pauses the agent [0.02ms]
+(pass) brain context contains only the supplied business and its knowledge [0.07ms]
+(pass) no company name is hardcoded into the brain context [0.05ms]
+
+src/lib/phase4.test.js:
+(pass) all eight canonical agents are registered and map to roster roles [0.12ms]
+(pass) only Avery, Rhea and Nova have native runtimes [0.03ms]
+(pass) only Avery may delegate [0.03ms]
+(pass) delegation to self is blocked [0.03ms]
+(pass) delegation back to an ancestor is blocked
+(pass) delegation beyond depth 3 is blocked
+(pass) delegation to a fresh agent within depth is allowed [0.02ms]
+(pass) rate-limited results map to cooling-down status [0.05ms]
+(pass) Scout output without a valid source URL fails its contract [0.38ms]
+(pass) unknown roles cannot be resolved to a registry key [0.05ms]
+
+src/lib/phase5.test.js:
+(pass) envelope carries required identity fields [0.16ms]
+(pass) envelope drops non-allow-listed confidential fields [0.03ms]
+(pass) backoff doubles per failure and caps at six hours [0.06ms]
+(pass) eighth failed attempt dead-letters the delivery [0.03ms]
+(pass) inbound task payload rejects an organisation_id field [0.14ms]
+(pass) inbound task payload requires a business [0.06ms]
+(pass) inbound task update rejects unknown statuses and empty changes [0.57ms]
+(pass) workflow result accepts only succeeded or failed [0.08ms]
+(pass) eight initial workflows are defined against approved event types [0.03ms]
+
+src/lib/phase56.test.js:
+(pass) canonical JSON sorts keys and removes whitespace [0.02ms]
+(pass) valid signature is accepted [4.51ms]
+(pass) one-byte body change is rejected [0.40ms]
+(pass) unknown key id is rejected [0.33ms]
+(pass) timestamp 301 seconds old is rejected, 300 accepted [0.47ms]
+(pass) replayed event id is rejected [0.60ms]
+(pass) rotation: old key verifies during overlap and fails after removal [0.40ms]
+(pass) wrong secret under a known key id fails signature check [0.28ms]
+(pass) the v1 signature matches an independent HMAC implementation over exact raw bytes [0.42ms]
+(pass) the in-flight limit is ten minutes [0.01ms]
+(pass) the inbound guarantee is thirty days
+(pass) held deliveries cannot be replayed without evidence or while cutover is held [0.06ms]
+(pass) newline injection into the signing canonical format is rejected [0.09ms]
+(pass) inherited key IDs are not accepted [0.22ms]
+
+src/lib/automation/phase56.integration.test.js:
+(pass) 40 concurrent sender connections claim each of 40 events exactly once [207.25ms]
+(pass) legacy and canonical compete for the SAME mapped event; only the selected generation sends [82.63ms]
+(pass) mode change waits for an active claiming transaction; cannot switch mid-claim [104.83ms]
+(pass) lease is precisely 600 seconds and a receipt before expiry succeeds [10.64ms]
+(pass) expired in-flight request is held; late successful completion and retries cannot release it [23.23ms]
+(pass) lease token rejects a superseded sender completion [14.99ms]
+(pass) four held historical-style rows preserve statuses and errors even if their workflow is enabled [10.16ms]
+(pass) 8 failed attempts dead-letter; concurrent replay appends attempt 9 without resetting history [63.84ms]
+(pass) viewer and other organisation owner cannot recover an A delivery; wrong business is rejected [10.29ms]
+(pass) business workflow cannot receive another business event; platform workflow requires exact opt-in [8.39ms]
+(pass) inbound HTTP: 40 concurrent identical requests create one task and return one resource ID [76.69ms]
+(pass) transaction failure leaves neither task nor poisoned processing key [3.47ms]
+(pass) 30-day duplicate guarantee is stored exactly; canonical hold rejects side effects [4.89ms]
+(pass) real HTTP sender signs raw body and receiver validates it [2.53ms]
+(pass) cleanup removes eligible 91-day terminal event but keeps held, pending, active-run and audited records [22.73ms]
+(pass) same inbound key in two organisations returns independent resources [10.11ms]
+(pass) 40 racing dispatchers produce exactly one HTTP request for one event [42.11ms]
+(pass) outbound redirects are rejected without contacting the redirect destination [4.00ms]
+(pass) native deterministic event-condition-action records one run and task without n8n [11.60ms]
+(pass) nonmatching native condition records a skipped run without creating a task [8.19ms]
+(pass) activation is refused while another generation has unclassified in-flight work [3.78ms]
+(pass) an untouched legacy event is claimable only while legacy is elected [7.96ms]
+(pass) delivered event retention default remains 90 days [0.57ms]
+(pass) idempotency retention default remains 30 days [0.51ms]
+(pass) agent execution retention default remains 180 days [0.41ms]
+(pass) cleanup skips a terminal record locked by concurrent recovery [10.02ms]
+
+ 113 pass
+ 0 fail
+ 243 expect() calls
+Ran 113 tests across 8 files. [1417.00ms]

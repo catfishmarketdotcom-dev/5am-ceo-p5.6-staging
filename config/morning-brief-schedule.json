@@ -1,0 +1,6 @@
+{
+  "name": "generate-morning-briefs-private",
+  "schedule": "*/15 * * * *",
+  "target_path": "/api/public/hooks/generate-briefs",
+  "body": {}
+}

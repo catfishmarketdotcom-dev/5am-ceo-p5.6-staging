@@ -1,0 +1,24 @@
+# Architecture rules
+
+- Keep execution outcomes in a client-safe discriminated union; server integrations return safe errors instead of provider details.
+- Enforce agent settings before external work and again before persistence; reject unknown agent identities rather than assigning a fallback agent.
+- Resolve authorised organisation/business context on the dashboard parent, separate from the integration-managed sign-in gate, so joining a configured organisation does not require personal business onboarding.
+- Cron authorization lives in server-only helpers and accepts only private bearer credentials; managed schedules use the integration-owned cron authenticator.
+- Keep managed schedule specifications credential-free and recreate them through structured tools, not HTTP scheduling SQL, because the integration owns credential rotation.
+- Capture one timezone business date per brief run and use atomic database leases plus transactional persistence, because uniqueness alone does not prevent duplicate provider work or partial saves.
+- Use one business-scoped execution reservation service for every independent agent runtime, because start-based atomic cooldowns must agree across standalone and brief-triggered paths.
+- Keep canonical source identities and discovery history in the database; refresh only unreviewed, unedited findings, because regeneration must preserve user decisions.
+- Validate task states in shared client-safe helpers and database constraints; preserve manually modified generated tasks, because autonomous regeneration must not reset user work.
+- Preserve Retry-After explicitly in shared response middleware, because the current RPC serializer does not merge handler-set headers into its response.
+- Organisation-owned `org_*` storage is the active source; retained legacy tables are inaccessible compatibility copies, because user uniqueness and account-deletion cascades must not govern shared data.
+- Validate active organisation membership, capability and linked business on every server request and transactional persistence; creator UUIDs are attribution, not ownership authority.
+- Scope client cache identity by user, organisation and business; selection hints never grant access, and switching cancels queries and remounts editor state to prevent cross-context writes.
+- Membership role changes use locked database operations, while saves hold membership locks, because revocation and last-owner changes must agree with in-flight persistence.
+- Organisation invitations store hashed one-use tokens and require a verified matching email; keep platform privileges separate from organisation roles.- Every business-scoped record requires a business and is read with an exact business filter (never "or no business"), and agents receive only the active business's Business Brain via the shared builder, because unassigned rows leak across businesses.
+- Agent settings without a business are organisation defaults; business rows override prompts and a pause at either level wins, so one business's override never affects another.
+- Every agent run goes through the native orchestrator (`p4_start_execution`/`p4_finish_execution`); the database registry decides runtime availability, so unimplemented agents are recorded as unavailable and never simulated.
+- Delegation and integration events are written only through scoped RPCs that enforce receiver pause, delegate permission and loop/depth limits; n8n may consume the outbox but must not own agent reasoning.
+- n8n integration events are captured by database triggers into a durable outbox and delivered only by the leased dispatcher; inbound `/api/v1` calls take organisation scope solely from hashed service credentials, because n8n variables are never proof of identity.
+- Keep hold-stage automation SQL outside migration discovery and exercise it only on loopback PostgreSQL; legacy sender fencing requires a separate approved activation because changing the live claimer would violate the cutover hold.
+- Treat expired outbound leases as unknown outcomes, never automatically reclaim them; recovery requires receiver evidence because a timed-out request may have succeeded remotely.
+- Commit inbound side effects and their idempotent response in one database transaction; a lease around separate HTTP writes cannot guarantee crash-safe deduplication.
