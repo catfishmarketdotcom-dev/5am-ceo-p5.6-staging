@@ -100,3 +100,32 @@ Result: 48 pass, 1 fail. Raw output: `docs/evidence/p56-staging-security-candida
 - Candidate dispatch: duplicate replay, 409 conflict, 20 concurrent duplicates → one task: pass.
 - FAIL "rollback": the test used priority 99 to force a failure, but staging `org_tasks` has no priority CHECK constraint, so the request succeeded (tasks 1, keys 1). No failure was induced; atomic rollback is therefore UNVERIFIED, not disproven. The test needs a genuine failure trigger (e.g. invalid status, which violates `tasks_supported_status`).
 - Legacy restored (and re-asserted in finally); all synthetic records removed; original unconfirmed account preserved.
+
+## Addendum — corrected rollback regression (run p56rmx6dpk1j, 2026-12-02)
+
+Scope: only the rollback check; the earlier 48 passing checks and their evidence (`docs/evidence/p56-staging-security-candidate-run.txt`) are kept unchanged and were not re-run. Script: `scripts/p56-staging/rollback.js` (manual only, same guards: staging opt-in, pinned host, project id, marker account, network restricted to staging). Raw output: `docs/evidence/p56-staging-rollback-run.txt`.
+
+Corrected test: the failure is induced by `tasks.update` with `status: "not_a_status"` (plus a changed title and priority in the same request to detect partial writes). `tasks.create` cannot carry a status (it always writes `pending`), so the update path is the genuine trigger. The database rejected it with 23514 `tasks_supported_status`.
+
+Result: **18 pass, 0 fail.**
+
+| Check | Result |
+|---|---|
+| Staging ref, host and marker account verified; dispatch legacy; 0 n8n workflows/credentials before | PASS |
+| Temporary candidate dispatch | PASS |
+| Invalid status request fails (23514) | PASS |
+| Task unchanged (title, priority, status, updated_at identical) | PASS |
+| No idempotency record for the failed key | PASS |
+| Counts unchanged: tasks 1, keys 1, automation_events 0, deliveries 0, attempts 0, n8n_events 1, executions 0, opportunities 0 (before = after) | PASS |
+| Same key + same invalid payload re-evaluated, fails again, no key | PASS |
+| 20 concurrent invalid duplicates: all 20 fail, no effects | PASS |
+| Same key + corrected payload: 20 concurrent → one applied, 19 replayed, one completed key, task updated once, no new task | PASS |
+| After success, original payload under the same key → 409 conflict | PASS |
+| Legacy restored immediately; finally-block restoration; independent re-read legacy | PASS |
+| Cleanup: all synthetic tables 0; only the original unconfirmed account remains | PASS |
+
+Failure semantics confirmed: a failed request commits nothing, so the key stays free and is retried fresh; once a request succeeds the key is bound to that payload.
+
+Note: the old priority-99 check in `harness.js` is superseded by this script and should not be counted. `automation_control.updated_at` is not touched by updates (no timestamp trigger), so `updated_reason` is the reliable audit field.
+
+Final state: dispatch mode **legacy**. No schedule, n8n, sender or webhook used. Production untouched. P5.6 NOT ACCEPTED; cutover ON HOLD.

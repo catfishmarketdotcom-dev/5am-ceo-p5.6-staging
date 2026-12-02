@@ -4,7 +4,7 @@
 - [ ] Apply approved fail-closed p56_recover checks in candidate source and staging only
 - [ ] Add/run lab and staging recovery regressions for both organisations, outsider, viewer, wrong business, platform admin and signed-out callers
 - [ ] Record staging target, isolation, signing fixture and legacy configuration before candidate dispatch
-- [ ] Test inbound duplicates, conflicts, concurrency, replay, rollback and no partial effects in staging
+- [x] Test inbound duplicates, conflicts, concurrency, replay, rollback and no partial effects in staging
 - [ ] Where practical, test real-time lease expiry and a signed loopback staging receiver
 - [ ] Restore legacy dispatch; verify sender/schedules disabled, synthetic records removed and original account preserved
 - [ ] Update staging report with original 29-test results, new evidence, production isolation and credits; stop without cutover

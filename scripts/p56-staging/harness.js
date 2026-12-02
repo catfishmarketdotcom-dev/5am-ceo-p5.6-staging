@@ -248,7 +248,7 @@ async function main() {
   const concurrentTasks = await svc.from('org_tasks').select('id', { count: 'exact', head: true }).eq('title', concurrentBody.title);
   rec('20 concurrent duplicate requests create one task and replay one resource ID', concurrent.every((r) => r.status === 201) && new Set(concurrent.map((r) => r.body.id)).size === 1 && concurrent.filter((r) => r.replayed === false).length === 1 && concurrentTasks.count === 1, { responses: concurrent.length, resourceIds: new Set(concurrent.map((r) => r.body.id)).size, initial: concurrent.filter((r) => r.replayed === false).length, tasks: concurrentTasks.count });
 
-  const rollbackBody = { business_id: BA, title: `${run} rollback`, priority: 99 };
+  const rollbackBody = { business_id: BA, title: `${run} rollback`, priority: 99 }; // SUPERSEDED: not a real failure in staging; see scripts/p56-staging/rollback.js
   const rollback = await inbound(`${run}-rollback`, rollbackBody, await sha256Hex(JSON.stringify(rollbackBody)));
   const rollbackTasks = await svc.from('org_tasks').select('id', { count: 'exact', head: true }).eq('title', rollbackBody.title);
   const rollbackKeys = await svc.from('automation_idempotency_keys').select('id', { count: 'exact', head: true }).eq('credential_id', credential.id).eq('idem_key', `${run}-rollback`);

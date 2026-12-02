@@ -1,0 +1,20 @@
+PASS staging marker account present (backend identity check) — {"ref":"ycfgrzuiyebmnwksnekl","host":"c--d84e1ce2-76d1-43f0-9072-e1ff9567bcd0-prod.lovable.cloud"}
+PASS dispatch mode legacy before test — {"dispatch_mode":"legacy"}
+PASS no n8n workflows or credentials present before fixtures
+PASS staging temporarily switched to candidate dispatch — {"dispatch_mode":"canonical"}
+PASS seed task created through inbound (201) — {"body":{"id":"d1d7a2f5-e620-4973-b363-4a5fe43cd3f9"},"status":201,"replayed":false}
+SNAPSHOT_BEFORE {"org_tasks":1,"automation_idempotency_keys":1,"automation_events":0,"automation_deliveries":0,"automation_delivery_attempts":0,"n8n_events":1,"n8n_workflow_executions":0,"org_opportunities":0}
+PASS invalid status request fails with the database check violation — {"code":"23514","message":"new row for relation \"org_tasks\" violates check constraint \"tasks_supported_status\"","data":null}
+PASS no task created and no partial update (title, priority, status, updated_at unchanged) — {"before":{"title":"p56rmx6dpk1j seed task","priority":3,"status":"pending","updated_at":"2026-12-02T17:07:34.045058+00:00"},"after":{"title":"p56rmx6dpk1j seed task","priority":3,"status":"pending","updated_at":"2026-12-02T17:07:34.045058+00:00"}}
+PASS no idempotency record committed for the failed key — {"keys":0}
+PASS table counts unchanged (tasks, keys, events, deliveries, attempts, n8n, opportunities) — {"before":{"org_tasks":1,"automation_idempotency_keys":1,"automation_events":0,"automation_deliveries":0,"automation_delivery_attempts":0,"n8n_events":1,"n8n_workflow_executions":0,"org_opportunities":0},"after":{"org_tasks":1,"automation_idempotency_keys":1,"automation_events":0,"automation_deliveries":0,"automation_delivery_attempts":0,"n8n_events":1,"n8n_workflow_executions":0,"org_opportunities":0}}
+PASS same key + same invalid payload is re-evaluated (fails again, not replayed, no key) — {"code":"23514","keys":0}
+PASS 20 concurrent invalid duplicates all fail with no effects — {"failed":20,"after":{"org_tasks":1,"automation_idempotency_keys":1,"automation_events":0,"automation_deliveries":0,"automation_delivery_attempts":0,"n8n_events":1,"n8n_workflow_executions":0,"org_opportunities":0}}
+PASS same key with corrected payload succeeds; 20 concurrent duplicates apply once and replay — {"initial":1,"errors":[],"keys":[{"status":"completed","response_status":200,"resource_id":"d1d7a2f5-e620-4973-b363-4a5fe43cd3f9"}],"task":{"title":"p56rmx6dpk1j corrected","status":"in_progress","priority":5},"before":{"org_tasks":1,"automation_idempotency_keys":1,"automation_events":0,"automation_deliveries":0,"automation_delivery_attempts":0,"n8n_events":1,"n8n_workflow_executions":0,"org_opportunities":0},"after":{"org_tasks":1,"automation_idempotency_keys":2,"automation_events":0,"automation_deliveries":0,"automation_delivery_attempts":0,"n8n_events":1,"n8n_workflow_executions":0,"org_opportunities":0}}
+PASS after success, the original invalid payload under the same key returns 409 conflict — {"body":{"error":"idempotency_conflict"},"status":409}
+PASS legacy restored immediately after test — {"dispatch_mode":"legacy"}
+PASS finally-block legacy restoration — {}
+PASS independent re-read: dispatch mode legacy — {"dispatch_mode":"legacy","updated_reason":"p56rmx6dpk1j finally-block legacy restoration","updated_at":"2026-11-26T19:39:24.406848+00:00"}
+PASS all synthetic records removed — {"organizations":0,"org_businesses":0,"org_tasks":0,"organization_memberships":0,"automation_idempotency_keys":0,"automation_events":0,"automation_deliveries":0,"automation_delivery_attempts":0,"n8n_service_credentials":0,"n8n_events":0,"n8n_workflow_executions":0,"n8n_workflows":0}
+PASS original unconfirmed staging account preserved; only account left — {"authUsers":1}
+{"run":"p56rmx6dpk1j","ref":"ycfgrzuiyebmnwksnekl","pass":18,"fail":0}
