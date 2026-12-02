@@ -1,12 +1,13 @@
 # Phase 0 — Security and data integrity
 
-## P5.6 — Staging-only harness (current request)
-- [x] Build guarded, manual-only harness using synthetic fixtures and real staging RPCs
-- [x] Verify claiming, concurrency, leases, completion/failure, retry/history and dead letters
-- [x] Organisation/business isolation — FAILED: non-member can recover via p56_recover (NULL check); fix awaits approval
-- [ ] Inbound idempotency/rollback in staging — needs approval to switch staging to canonical
-- [x] Synthetic identities via admin provisioning; original unconfirmed account preserved
-- [x] Evidence, failures and cleanup recorded; no sender activated
+## P5.6 — Staging security fix and candidate verification (current request)
+- [ ] Apply approved fail-closed p56_recover checks in candidate source and staging only
+- [ ] Add/run lab and staging recovery regressions for both organisations, outsider, viewer, wrong business, platform admin and signed-out callers
+- [ ] Record staging target, isolation, signing fixture and legacy configuration before candidate dispatch
+- [ ] Test inbound duplicates, conflicts, concurrency, replay, rollback and no partial effects in staging
+- [ ] Where practical, test real-time lease expiry and a signed loopback staging receiver
+- [ ] Restore legacy dispatch; verify sender/schedules disabled, synthetic records removed and original account preserved
+- [ ] Update staging report with original 29-test results, new evidence, production isolation and credits; stop without cutover
 
 - [x] Private cron authentication and managed schedule replacement
 - [x] Parent dashboard onboarding guard

@@ -130,11 +130,11 @@ CREATE FUNCTION public.p56_recover(p_id uuid,p_org uuid,p_business uuid,p_action
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE d public.automation_deliveries; actor uuid:=auth.uid();
 BEGIN
-  IF actor IS NULL OR NOT (public.has_role(actor,'admin') OR public.p2_role(p_org) IN ('owner','admin')) THEN
+  IF actor IS NULL OR NOT coalesce(public.has_role(actor,'admin') OR public.p2_role(p_org) IN ('owner','admin'),false) THEN
     RAISE EXCEPTION 'Forbidden' USING ERRCODE='42501'; END IF;
   PERFORM 1 FROM public.organization_memberships WHERE organization_id=p_org AND user_id=actor AND status='active' FOR SHARE;
   PERFORM 1 FROM public.user_roles WHERE user_id=actor AND role='admin' FOR SHARE;
-  IF NOT (public.has_role(actor,'admin') OR public.p2_role(p_org) IN ('owner','admin')) THEN
+  IF NOT coalesce(public.has_role(actor,'admin') OR public.p2_role(p_org) IN ('owner','admin'),false) THEN
     RAISE EXCEPTION 'Forbidden' USING ERRCODE='42501'; END IF;
   IF length(trim(coalesce(p_note,'')))<8 THEN RAISE EXCEPTION 'recovery reason required'; END IF;
   SELECT * INTO d FROM public.automation_deliveries WHERE id=p_id AND organization_id=p_org AND business_id=p_business FOR UPDATE;

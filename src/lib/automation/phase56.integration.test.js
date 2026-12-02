@@ -6,8 +6,8 @@ import { sendSigned } from "./transport.server";
 import { sha256Hex, verifyDelivery } from "../automation-signing";
 const root = postgres({ host: "127.0.0.1", port: 55456, username: "p56lab", database: "postgres", ssl: !1, max: 2 }), name = `p56_check_${Date.now()}`;
 let db;
-const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222", BA = "33333333-3333-4333-8333-333333333333", BA2 = "44444444-4444-4444-8444-444444444444", BB = "55555555-5555-4555-8555-555555555555", owner = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", outsider = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", viewer = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-let workflow, http;
+const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222", BA = "33333333-3333-4333-8333-333333333333", BA2 = "44444444-4444-4444-8444-444444444444", BB = "55555555-5555-4555-8555-555555555555", owner = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", outsider = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", viewer = "cccccccc-cccc-4ccc-8ccc-cccccccccccc", noMembership = "dddddddd-dddd-4ddd-8ddd-dddddddddddd", platformAdmin = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+let workflow, workflowB, http;
 const token = "5amc_svc_local-laboratory-token-only-00001";
 let tokenHash;
 async function tx(role, uid, run) {
@@ -50,14 +50,17 @@ const port = { async rpc(functionName, args = {}) {
 beforeAll(async () => {
   await root.unsafe(`CREATE DATABASE ${name}`);
   db = postgres({ host: "127.0.0.1", port: 55456, username: "p56lab", database: name, ssl: !1, max: 50 });
-  for (const path of ["src/lib/automation/test-fixtures/bootstrap.sql", "drizzle/migrations/0013_p5_central_n8n_automation.sql", "drizzle/migrations/0014_p56_canonical_automation_tables.sql", "docs/automation/p56-runtime.sql", "docs/automation/p56-legacy-fence.sql"])
+  for (const path of ["src/lib/automation/test-fixtures/bootstrap.sql", "docs/migration-baseline/drizzle-migrations/0013_p5_central_n8n_automation.sql", "docs/migration-baseline/drizzle-migrations/0014_p56_canonical_automation_tables.sql", "docs/automation/p56-runtime.sql", "docs/automation/p56-legacy-fence.sql"])
     await db.unsafe(await readFile(path, "utf8"));
   await db`INSERT INTO organizations(id) VALUES(${A}),(${B})`;
   await db`INSERT INTO org_businesses(id,organization_id) VALUES(${BA},${A}),(${BA2},${A}),(${BB},${B})`;
   await db`INSERT INTO organization_memberships(organization_id,user_id,role) VALUES(${A},${owner},'owner'),(${B},${outsider},'owner'),(${A},${viewer},'viewer')`;
+  await db`INSERT INTO user_roles(user_id,role) VALUES(${platformAdmin},'admin')`;
   const rows = await db`INSERT INTO automation_workflows(owner_kind,organization_id,business_id,workflow_key,name,trigger_event,enabled)
-    VALUES('organisation',${A},${BA},'lab-sender','Lab sender','task.created',true) RETURNING id`;
+    VALUES('organisation',${A},${BA},'lab-sender','Lab sender','task.created',true),
+      ('organisation',${B},${BB},'lab-sender-b','Lab sender B','task.created',true) RETURNING id`;
   workflow = String(rows[0]?.id);
+  workflowB = String(rows[1]?.id);
   tokenHash = await sha256Hex(token);
   await db`INSERT INTO n8n_service_credentials(name,organization_id,business_id,scopes,token_hash,token_prefix,expires_at,created_by)
     VALUES('Local-only credential',${A},${BA},ARRAY['tasks:write','opportunities:write','workflow_results:write'],${tokenHash},'local-only',now()+interval '1 day',${owner})`;
@@ -185,13 +188,33 @@ test("8 failed attempts dead-letter; concurrent replay appends attempt 9 without
   expect(history.map((r) => r.attempt_number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
   expect(Number((await db`SELECT count(*) FROM automation_alerts WHERE delivery_id=${f.id} AND kind='delivery_dead'`)[0]?.count)).toBe(1);
 });
-test("viewer and other organisation owner cannot recover an A delivery; wrong business is rejected", async () => {
+test("organisation A owner cannot recover organisation B deliveries", async () => {
+  const d = await fixture(BB, B, workflowB, "failed");
+  await expect(recover(String(d.id), "dismiss", null, owner, B, BB)).rejects.toThrow();
+});
+test("organisation B owner cannot recover organisation A deliveries", async () => {
+  const d = await fixture(BA, A, workflow, "failed");
+  await expect(recover(String(d.id), "dismiss", null, outsider, A, BA)).rejects.toThrow();
+});
+test("authenticated outsider with no membership cannot recover", async () => {
+  const d = await fixture(BA, A, workflow, "failed");
+  await expect(recover(String(d.id), "dismiss", null, noMembership, A, BA)).rejects.toThrow();
+});
+test("viewer cannot recover", async () => {
   const d = await fixture(BA, A, workflow, "failed");
   await expect(recover(String(d.id), "replay", null, viewer)).rejects.toThrow();
-  await expect(recover(String(d.id), "replay", null, outsider, B, BB)).rejects.toThrow();
+});
+test("wrong-business recovery is rejected", async () => {
+  const d = await fixture(BA, A, workflow, "failed");
   await expect(recover(String(d.id), "replay", null, owner, A, BA2)).rejects.toThrow();
-  await expect(recover(String(d.id), "dismiss", null, owner, A, BA, "")).rejects.toThrow();
-  await recover(String(d.id), "dismiss");
+});
+test("authorised platform admin can recover", async () => {
+  const d = await fixture(BA, A, workflow, "failed");
+  expect(await recover(String(d.id), "dismiss", null, platformAdmin)).toBe("resolved");
+});
+test("signed-out recovery is rejected", async () => {
+  const d = await fixture(BA, A, workflow, "failed");
+  await expect(tx("anon", "", (sql) => sql`SELECT p56_recover(${String(d.id)}::uuid,${A}::uuid,${BA}::uuid,'dismiss','Signed-out attempt',NULL)`)).rejects.toThrow();
 });
 test("business workflow cannot receive another business event; platform workflow requires exact opt-in", async () => {
   await expect(fixture(BA2)).rejects.toThrow(/scope mismatch/);

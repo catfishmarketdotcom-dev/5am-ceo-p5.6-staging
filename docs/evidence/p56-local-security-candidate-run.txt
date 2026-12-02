@@ -1,0 +1,72 @@
+bun test v1.4.4 (38afee6c8)
+
+scripts/p56-staging/safety.test.js:
+(pass) harness refuses production and requires explicit staging opt-in [0.40ms]
+(pass) harness cannot contact external operational services [0.71ms]
+(pass) only an explicitly allowed loopback receiver origin is reachable [0.43ms]
+
+src/lib/phase5.test.js:
+(pass) envelope carries required identity fields [0.17ms]
+(pass) envelope drops non-allow-listed confidential fields [0.02ms]
+(pass) backoff doubles per failure and caps at six hours [0.30ms]
+(pass) eighth failed attempt dead-letters the delivery [0.03ms]
+(pass) inbound task payload rejects an organisation_id field [2.00ms]
+(pass) inbound task payload requires a business [0.11ms]
+(pass) inbound task update rejects unknown statuses and empty changes [0.90ms]
+(pass) workflow result accepts only succeeded or failed [0.47ms]
+(pass) eight initial workflows are defined against approved event types [0.09ms]
+
+src/lib/phase56.test.js:
+(pass) canonical JSON sorts keys and removes whitespace [0.08ms]
+(pass) valid signature is accepted [5.98ms]
+(pass) one-byte body change is rejected [1.44ms]
+(pass) unknown key id is rejected [0.58ms]
+(pass) timestamp 301 seconds old is rejected, 300 accepted [0.80ms]
+(pass) replayed event id is rejected [0.80ms]
+(pass) rotation: old key verifies during overlap and fails after removal [0.96ms]
+(pass) wrong secret under a known key id fails signature check [0.55ms]
+(pass) the v1 signature matches an independent HMAC implementation over exact raw bytes [0.69ms]
+(pass) the in-flight limit is ten minutes [0.02ms]
+(pass) the inbound guarantee is thirty days [0.11ms]
+(pass) held deliveries cannot be replayed without evidence or while cutover is held [0.39ms]
+(pass) newline injection into the signing canonical format is rejected [0.11ms]
+(pass) inherited key IDs are not accepted [0.32ms]
+
+src/lib/automation/phase56.integration.test.js:
+(pass) 40 concurrent sender connections claim each of 40 events exactly once [481.41ms]
+(pass) legacy and canonical compete for the SAME mapped event; only the selected generation sends [97.28ms]
+(pass) mode change waits for an active claiming transaction; cannot switch mid-claim [104.05ms]
+(pass) lease is precisely 600 seconds and a receipt before expiry succeeds [17.01ms]
+(pass) expired in-flight request is held; late successful completion and retries cannot release it [20.88ms]
+(pass) lease token rejects a superseded sender completion [10.74ms]
+(pass) four held historical-style rows preserve statuses and errors even if their workflow is enabled [10.45ms]
+(pass) 8 failed attempts dead-letter; concurrent replay appends attempt 9 without resetting history [45.95ms]
+(pass) organisation A owner cannot recover organisation B deliveries [3.75ms]
+(pass) organisation B owner cannot recover organisation A deliveries [2.24ms]
+(pass) authenticated outsider with no membership cannot recover [1.76ms]
+(pass) viewer cannot recover [1.49ms]
+(pass) wrong-business recovery is rejected [1.67ms]
+(pass) authorised platform admin can recover [2.00ms]
+(pass) signed-out recovery is rejected [1.91ms]
+(pass) business workflow cannot receive another business event; platform workflow requires exact opt-in [6.78ms]
+(pass) inbound HTTP: 40 concurrent identical requests create one task and return one resource ID [85.40ms]
+(pass) transaction failure leaves neither task nor poisoned processing key [1.92ms]
+(pass) 30-day duplicate guarantee is stored exactly; canonical hold rejects side effects [2.95ms]
+(pass) real HTTP sender signs raw body and receiver validates it [4.84ms]
+(pass) cleanup removes eligible 91-day terminal event but keeps held, pending, active-run and audited records [11.86ms]
+(pass) same inbound key in two organisations returns independent resources [9.51ms]
+(pass) 40 racing dispatchers produce exactly one HTTP request for one event [78.59ms]
+(pass) outbound redirects are rejected without contacting the redirect destination [3.51ms]
+(pass) native deterministic event-condition-action records one run and task without n8n [8.75ms]
+(pass) nonmatching native condition records a skipped run without creating a task [5.19ms]
+(pass) activation is refused while another generation has unclassified in-flight work [3.34ms]
+(pass) an untouched legacy event is claimable only while legacy is elected [5.95ms]
+(pass) delivered event retention default remains 90 days [0.32ms]
+(pass) idempotency retention default remains 30 days [0.25ms]
+(pass) agent execution retention default remains 180 days [0.21ms]
+(pass) cleanup skips a terminal record locked by concurrent recovery [8.33ms]
+
+ 58 pass
+ 0 fail
+ 131 expect() calls
+Ran 58 tests across 4 files. [1.52s]

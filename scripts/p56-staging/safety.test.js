@@ -13,3 +13,12 @@ test('harness cannot contact external operational services', async () => {
   await guarded(`https://${STAGING_REF}.supabase.co/rest/v1/`);
   expect(calls).toBe(1);
 });
+test('only an explicitly allowed loopback receiver origin is reachable', async () => {
+  let calls = 0;
+  const allowed = new Set(['http://127.0.0.1:43123']);
+  const guarded = networkGuard(`https://${STAGING_REF}.supabase.co`, async () => { calls++; return new Response(); }, allowed);
+  await guarded('http://127.0.0.1:43123/receiver');
+  expect(calls).toBe(1);
+  expect(() => guarded('http://127.0.0.1:43124/other')).toThrow('external_network_refused');
+  expect(calls).toBe(1);
+});
