@@ -73,3 +73,19 @@ Not re-measured: this project has no read access to the production database. No 
 - Synthetic account inventory: 1 (owner tier candidate, unconfirmed, no organisation yet). Member, cross-org and platform-admin tiers not yet created.
 - Cleanup procedure (not yet run): delete the user through the backend's user management (Cloud → Users); `profiles` cascades. Never edit auth rows by SQL.
 - Two emails were sent to the owner's inbox (confirmation + resend).
+
+## Addendum — staging-only test harness run (2026-12-02)
+
+Harness: `scripts/p56-staging/harness.js` (manual only; not an app endpoint). Guards: explicit opt-in equal to the staging ref, pinned staging host, project id check, staging-only marker account must exist, all non-staging network refused, synthetic fixtures under a per-run prefix, cleanup in a `finally` block. Dispatch mode was never changed; no sender, schedule, n8n or receiver was invoked. Raw output: `docs/evidence/p56-staging-harness-run.txt`.
+
+Result: **28 pass, 1 fail.**
+
+Passed in staging: 600-second lease on claim; wrong/repeated lease token rejected (`stale`); completion; 20 racing claimers over 10 deliveries → each claimed exactly once; 7 failures retry then attempt 8 dead-letters; attempt history 1..8 append-only (update refused); alerts at attempt 3 and on dead; dead and held rows not reclaimed; expired lease (simulated by moving `locked_until` on a synthetic row) held as `outcome_unknown` and late success not accepted; scope guard rejects cross-org, cross-business and un-opted platform deliveries, accepts exact opt-in only; viewer and wrong-business recovery refused; held recovery requires evidence; replay requested once; dead replay under 10 concurrent claimers claimed once and appended attempt 9 as `replay`; inbound returns 503 `canonical_inactive` while legacy; anon refused on service functions; dispatch mode legacy before and after.
+
+**FAIL — security defect in candidate `p56_recover`:** an authenticated user with no membership in organisation A (here, the owner of organisation B) can resolve/dismiss/replay an A delivery by passing A's id. Cause: `NOT (has_role(...) OR p2_role(p_org) IN ('owner','admin'))` evaluates to NULL when `p2_role` returns NULL, and `IF NULL` does not raise. The lab test missed it because its outsider passed their own organisation. Production is not affected (candidate not installed there); no other database function uses the pattern. Proposed fix (not applied, needs approval): wrap in `coalesce(..., false)` in both checks and add this exact case to the lab and staging tests.
+
+Not tested in staging: inbound idempotency/concurrency/rollback (requires switching staging to canonical — not approved); real wall-clock lease expiry; signed HTTP sender/receiver.
+
+After cleanup: auth users 1, profiles 1 (original unconfirmed account untouched), organisations/businesses/events/deliveries/attempts/workflows/audit/alerts all 0, dispatch mode legacy.
+
+Acceptance: **NOT ACCEPTED** — one security failure open. Production stays on legacy dispatch; cutover ON HOLD.

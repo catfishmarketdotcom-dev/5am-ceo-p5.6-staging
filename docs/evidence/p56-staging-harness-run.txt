@@ -1,0 +1,30 @@
+PASS backend identity verified by staging-only marker account
+PASS control starts legacy — {"dispatch_mode":"legacy"}
+PASS claim leases a queued delivery for 600 s — {"lease":600}
+PASS wrong lease token is stale
+PASS valid completion delivers
+PASS repeat completion is stale
+PASS 20 racing claimers: each delivery claimed exactly once — {"claimed":10,"unique":10}
+PASS 7 failures retry then 8th dead-letters — {"states":["failed","failed","failed","failed","failed","failed","failed","dead"]}
+PASS attempt history 1..8 append-only, last decision dead
+PASS alerts: repeated_failures at 3 and delivery_dead
+PASS dead delivery is not reclaimed
+PASS attempt history cannot be rewritten — {"error":"delivery attempts are append-only"}
+PASS expired lease held as outcome_unknown; late success not accepted — {"exp":1,"late":"outcome_unknown","r3":{"status":"delivering","held":true,"hold_reason":"outcome_unknown"}}
+PASS held delivery is not reclaimed
+PASS delivery claiming org A for an org B event rejected — "automation scope mismatch"
+PASS business workflow refuses another business event — "automation scope mismatch"
+PASS org A workflow refuses org B event — "automation scope mismatch"
+PASS platform workflow without opt-in refused — "automation scope mismatch"
+PASS platform workflow with exact opt-in accepted
+PASS opt-in does not extend to sibling business
+PASS viewer cannot recover — "Forbidden"
+FAIL non-member (other organisation owner) naming org A cannot recover — {"data":"resolved"}
+PASS owner with wrong business rejected — "delivery unavailable"
+PASS held delivery needs evidence — {"data":null,"err":"receiver or disposition evidence required"}
+PASS owner replay requested once; second is already_requested — {"a":"replay_requested","b":"already_requested"}
+PASS dead replay: one concurrent claim, attempt 9 appended as replay — {"claims":1,"attempts":9}
+PASS inbound refuses side effects while legacy (503 canonical_inactive) — {"body":{"error":"canonical_inactive"},"status":503}
+PASS anon cannot call service functions — ["42501","42501","42501"]
+PASS control still legacy
+{"run":"p56hmx692ow0","ref":"ycfgrzuiyebmnwksnekl","pass":28,"fail":1}
