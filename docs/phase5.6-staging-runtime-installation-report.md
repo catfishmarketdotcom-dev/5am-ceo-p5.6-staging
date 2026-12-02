@@ -89,3 +89,14 @@ Not tested in staging: inbound idempotency/concurrency/rollback (requires switch
 After cleanup: auth users 1, profiles 1 (original unconfirmed account untouched), organisations/businesses/events/deliveries/attempts/workflows/audit/alerts all 0, dispatch mode legacy.
 
 Acceptance: **NOT ACCEPTED** — one security failure open. Production stays on legacy dispatch; cutover ON HOLD.
+
+## Addendum — security fix and candidate run (run p56hmx6c6w5w, 2026-12-02)
+
+Result: 48 pass, 1 fail. Raw output: `docs/evidence/p56-staging-security-candidate-run.txt`.
+
+- Fail-closed `p56_recover` fix: all 7 recovery regressions pass in staging.
+- Signed sender/receiver (staging-only key, loopback receiver): pass.
+- Real wall-clock 600 s lease: expired to held/outcome_unknown; late success rejected.
+- Candidate dispatch: duplicate replay, 409 conflict, 20 concurrent duplicates → one task: pass.
+- FAIL "rollback": the test used priority 99 to force a failure, but staging `org_tasks` has no priority CHECK constraint, so the request succeeded (tasks 1, keys 1). No failure was induced; atomic rollback is therefore UNVERIFIED, not disproven. The test needs a genuine failure trigger (e.g. invalid status, which violates `tasks_supported_status`).
+- Legacy restored (and re-asserted in finally); all synthetic records removed; original unconfirmed account preserved.

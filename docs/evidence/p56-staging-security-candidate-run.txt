@@ -36,3 +36,16 @@ PASS staging-only signing key and synthetic receiver fixture prepared — {"keyI
 PASS signed sender/receiver accepts exact raw body and records delivery — {"accepted":1,"bodySeen":"{\"a\":1,\"z\":2}","finished":"delivered","signedAttempt":{"signing_key_id":"p56hmx6c6w5w-key","http_status":200,"outcome":"succeeded"}}
 PASS receiver removed; external operational services remain unreachable
 WAIT real-time lease expiry — 602 seconds; no sender is running
+PASS real wall-clock 600-second lease expires to outcome_unknown; late success rejected — {"waitSeconds":602,"realtimeExpired":4,"realtimeLate":"outcome_unknown","realtimeRow":{"status":"delivering","held":true,"hold_reason":"outcome_unknown","locked_until":"2026-12-02T16:35:16.161285+00:00"}}
+PASS no unclassified in-flight delivery before candidate switch — {"count":0}
+PASS staging temporarily switched to candidate dispatch — {"dispatch_mode":"canonical","updated_reason":"p56hmx6c6w5w approved isolated inbound testing"}
+PASS duplicate inbound requests replay the same 201 response and create one task — {"first":{"body":{"id":"894dbd45-8488-45fc-abb1-5e2a8bb1e3ed"},"status":201,"replayed":false},"second":{"body":{"id":"894dbd45-8488-45fc-abb1-5e2a8bb1e3ed"},"status":201,"replayed":true},"tasks":1}
+PASS same key with conflicting payload returns 409 without side effects — {"conflict":{"body":{"error":"idempotency_conflict"},"status":409},"tasks":0}
+PASS 20 concurrent duplicate requests create one task and replay one resource ID — {"responses":20,"resourceIds":1,"initial":1,"tasks":1}
+FAIL failed processing rolls back task and idempotency key atomically — {"tasks":1,"keys":1}
+PASS staging restored to legacy after candidate tests — {"dispatch_mode":"legacy","updated_reason":"p56hmx6c6w5w candidate tests complete; legacy restored"}
+PASS finally-block legacy restoration — {"data":{"dispatch_mode":"legacy"}}
+PASS final dispatch mode is legacy — {"dispatch_mode":"legacy"}
+PASS all synthetic organisations, credentials, tasks and automation records removed — {"organizations":0,"org_businesses":0,"org_tasks":0,"org_opportunities":0,"organization_memberships":0,"automation_deliveries":0,"automation_delivery_attempts":0,"automation_events":0,"automation_workflows":0,"automation_recovery_audit":0,"automation_alerts":0,"automation_idempotency_keys":0,"n8n_service_credentials":0,"n8n_events":0,"n8n_workflow_executions":0,"n8n_workflows":0}
+PASS original staging account and profile preserved, unconfirmed and without roles — {"authUsers":1,"profile":{"id":"99b20fd4-abc1-4391-8547-02144c89588d","full_name":"P56 Synthetic Owner"},"roles":0}
+{"run":"p56hmx6c6w5w","ref":"ycfgrzuiyebmnwksnekl","pass":48,"fail":1}
