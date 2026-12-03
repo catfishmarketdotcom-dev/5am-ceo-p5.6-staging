@@ -1,0 +1,32 @@
+Stage 2 synthetic test run — 2026-12-03, staging ycfgrzuiyebmnwksnekl, after 0018 applied (drizzle 0006).
+Method: test-suite.sql as one DO block ending in RAISE EXCEPTION, so every fixture rolls back. Verbatim output:
+
+S2RESULTS
+agent=avery
+T1 default={} not_null=NO col_default='{}'::jsonb
+T1b non-object rejected: 23514
+T2 anon=false public_via_acl=postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres auth_exec=[REDACTED by tool; ACL shows authenticated=X] svc=true secdef=true cfg=search_path=public
+T2b anon call rejected: 42501 permission denied for function p4_record_execution_usage
+T3 non-member rejected: 42501 Your organisation role does not permit agent execution
+T4 cross-tenant rejected: 42501 Your organisation role does not permit agent execution
+T5 viewer rejected: 42501 Your organisation role does not permit agent execution
+T6 mismatched business rejected: 42501 Business access is unavailable
+T6b archived business rejected: 42501 Business access is unavailable
+T7a unsupported envelope: 22023 Invalid provider usage envelope
+T7b non-object envelope: 22023 Invalid provider usage envelope
+T7c unsupported ai field: 22023 Provider usage contains unsupported fields
+T7d unsupported search field: 22023 Provider usage contains unsupported fields
+T7e invalid cost status: 22023 Invalid cost status
+T7f negative value: 22023 Provider usage cannot be negative
+T7g non-numeric: 22P02 invalid input syntax for type numeric: "abc"
+T7h unknown execution: 22023 Unknown execution
+T7 usage still default after rejects: {}
+T8 owner valid AI+Firecrawl: {"ai": {"calls": 2, "cost_status": "provider_reported", "cost_credits": 0.04, "input_tokens": 1200, "output_tokens": 300}, "search": {"credits": 1, "results": 5, "requests": 1, "cost_status": "provider_reported"}}
+T9 repeat (replace expected): {"ai": {"calls": 1, "cost_status": "estimated", "cost_credits": null, "input_tokens": 10, "output_tokens": null}, "search": {"credits": null, "results": 0, "requests": 0, "cost_status": "unknown"}}
+T10 partial (manager, non-initiator): {"ai": {"calls": 1, "cost_status": "unknown", "cost_credits": null, "input_tokens": 900, "output_tokens": null}, "search": {"credits": null, "results": 0, "requests": 1, "cost_status": "unknown"}}
+T11 status after usage updates=running
+T12 usage-only updates: n8n_events 0->0 agent_events 0->0 aue=0 ad=0
+T13 service_role valid: {"ai": {"calls": 0, "cost_status": "unknown", "cost_credits": null, "input_tokens": null, "output_tokens": null}, "search": {"credits": null, "results": 3, "requests": 2, "cost_status": "unknown"}}
+T14 bad usage after failure rejected: 22023
+T14 status remains=failed usage unchanged={...same as T13...} n8n_events during rejected usage call: 0 (control: status->failed update produced events total=1)
+dispatch=legacy

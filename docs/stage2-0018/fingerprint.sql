@@ -1,0 +1,14 @@
+select 'tables='||(select count(*) from pg_tables where schemaname='public');
+select 'functions='||(select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where nspname='public');
+select 'triggers='||(select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where nspname='public' and not tgisinternal);
+select 'policies='||(select count(*) from pg_policies where schemaname='public');
+select 'fn_fp='||md5(string_agg(pg_get_functiondef(p.oid),'' order by p.proname, p.oid::regprocedure::text)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where nspname='public' and prokind='f';
+select 'pol_fp='||md5(string_agg(tablename||policyname||coalesce(qual,'')||coalesce(with_check,''),'' order by tablename,policyname)) from pg_policies where schemaname='public';
+select 'trg_fp='||md5(string_agg(pg_get_triggerdef(t.oid),'' order by t.tgname, c.relname)) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where nspname='public' and not tgisinternal;
+select 'ae_cols='||string_agg(column_name,',' order by ordinal_position) from information_schema.columns where table_schema='public' and table_name='agent_executions';
+select 'ae_constraints='||string_agg(conname,',' order by conname) from pg_constraint where conrelid='public.agent_executions'::regclass;
+select 'status_check='||pg_get_constraintdef(oid) from pg_constraint where conname='agent_executions_status_check';
+select 'view_opts='||coalesce(array_to_string(reloptions,','),'') from pg_class where relkind='v' and reloptions is not null;
+select 'usage_fn='||count(*) from pg_proc where proname='p4_record_execution_usage';
+select 'dispatch='||dispatch_mode from automation_control;
+select 'rows ae='||(select count(*) from agent_executions)||' orgs='||(select count(*) from organizations)||' biz='||(select count(*) from org_businesses)||' n8n_events='||(select count(*) from n8n_events)||' aue='||(select count(*) from automation_events)||' ad='||(select count(*) from automation_deliveries)||' ada='||(select count(*) from automation_delivery_attempts)||' nwe='||(select count(*) from n8n_workflow_executions)||' aie='||(select count(*) from agent_integration_events)||' agent_events='||(select count(*) from agent_events)||' profiles='||(select count(*) from profiles);

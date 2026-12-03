@@ -43,6 +43,13 @@
       "when": 1796318564601,
       "tag": "0005_p4_stale_execution_reconciliation_reapply",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796319209255,
+      "tag": "0006_p4_agent_execution_provider_usage",
+      "breakpoints": true
     }
   ]
 }

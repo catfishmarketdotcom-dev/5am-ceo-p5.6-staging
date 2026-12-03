@@ -1,0 +1,17 @@
+tables=59
+functions=71
+triggers=57
+policies=83
+fn_fp=e67fac629b3d400a05c396e82269cb81
+pol_fp=a40867bdf2b9f34c330fa2e1c6e10869
+trg_fp=90708217176f7d819b54fe3e77dd527e
+ae_cols=id,organization_id,business_id,agent_key,trigger_type,triggered_by,parent_execution_id,retry_of,depth,chain,status,input_summary,output_summary,error_code,brief_id,started_at,completed_at,duration_ms,estimated_cost,idempotency_key
+ae_constraints=agent_executions_agent_key_fkey,agent_executions_business_id_fkey,agent_executions_organization_id_fkey,agent_executions_parent_execution_id_fkey,agent_executions_pkey,agent_executions_retry_of_fkey,agent_executions_status_check,agent_executions_trigger_type_check
+status_check=CHECK ((status = ANY (ARRAY['running'::text, 'success'::text, 'no_results'::text, 'paused'::text, 'unavailable'::text, 'rate_limited'::text, 'failed'::text, 'rejected'::text, 'abandoned'::text, 'unknown'::text])))
+view_opts=security_barrier=true
+view_opts=security_barrier=true
+view_opts=security_barrier=true
+view_opts=security_invoker=true
+usage_fn=0
+dispatch=legacy
+rows ae=0 orgs=0 biz=0 n8n_events=0 aue=0 ad=0 ada=0 nwe=0 aie=0 agent_events=0 profiles=1

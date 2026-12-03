@@ -233,6 +233,7 @@ export type Database = {
           organization_id: string
           output_summary: string | null
           parent_execution_id: string | null
+          provider_usage: NonNullable<Json>
           retry_of: string | null
           started_at: string
           status: string
@@ -256,6 +257,7 @@ export type Database = {
           organization_id: string
           output_summary?: string | null
           parent_execution_id?: string | null
+          provider_usage?: NonNullable<Json>
           retry_of?: string | null
           started_at?: string
           status?: string
@@ -278,6 +280,7 @@ export type Database = {
           organization_id?: string
           output_summary?: string | null
           parent_execution_id?: string | null
+          provider_usage?: NonNullable<Json>
           retry_of?: string | null
           started_at?: string
           status?: string
@@ -3570,6 +3573,10 @@ export type Database = {
       p4_reconcile_stale_executions: {
         Args: { p_business: string; p_minutes?: number; p_org: string }
         Returns: number
+      }
+      p4_record_execution_usage: {
+        Args: { p_id: string; p_usage: Json }
+        Returns: undefined
       }
       p4_start_execution: {
         Args: {
