@@ -84,3 +84,7 @@ P5.6 remains NOT ACCEPTED. Fresh final backup and all live acceptance gates prec
 - [x] Present baseline and isolation results before any further probes — docs/phase5.6-live-baseline-isolation-report.md; stopped at this gate
 - [ ] Subsequent isolated live probes — blocked until baseline review and verified separate test infrastructure; legacy remains sole production sender
 - [ ] Final operational rollback/reconciliation — requires counts, history, ownership and pending-retry comparisons; cutover needs separate explicit approval
+
+- [x] Stage 2 (migration 0018) installed and validated in staging — report docs/phase5.6-staging-stage2-migration0018-report.md
+- [ ] Optional: committed rollback/reapply of 0018 (waits on owner changing the breaking-migration permission)
+- [ ] Stage 3 — waits on separate approval
