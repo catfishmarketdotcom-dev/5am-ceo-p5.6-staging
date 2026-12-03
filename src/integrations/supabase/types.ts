@@ -3567,6 +3567,10 @@ export type Database = {
         Returns: undefined
       }
       p4_purge_executions: { Args: { p_days?: number }; Returns: number }
+      p4_reconcile_stale_executions: {
+        Args: { p_business: string; p_minutes?: number; p_org: string }
+        Returns: number
+      }
       p4_start_execution: {
         Args: {
           p_agent: string

@@ -1,0 +1,27 @@
+Stage 1 synthetic test run — 2026-12-03, staging ycfgrzuiyebmnwksnekl, after 0003 applied.
+Method: one transaction (DO block) that creates fixtures, runs the tests, and ends with RAISE EXCEPTION,
+so the database rolls back every test record. Raw output (verbatim from the returned error):
+
+S1RESULTS
+agent=avery
+T1 constraint unknown/abandoned: true
+T2 grants anon=f authenticated=t service_role=t secdef=t
+T3 non-member rejected: 42501 Your organisation role does not permit agent execution
+T4 owner of A on org B rejected: 42501 Your organisation role does not permit agent execution
+T5 org A + biz B rejected: 42501 Business access is unavailable
+T6 reconcile(min 5 -> floor 30) returned 2
+   A row parent=t child=f old=t status=unknown err=LEASE_EXPIRED summary=Reconciled: no outcome recorded within 30 minutes; outcome unknown, ma
+   A row parent=f child=t old=t status=unknown err=LEASE_EXPIRED summary=Reconciled: no outcome recorded within 30 minutes; outcome unknown, ma
+   A row parent=f child=f old=f status=running err= summary=
+   org B row status: running
+   agent_events: failure child->parent=true {"status": "unknown", "error_code": "LEASE_EXPIRED"}
+T7 retry of unknown rejected: 42501 This run has an unknown outcome and needs manual review before any retry
+T8 retry of failed allowed: true
+T9 view reloptions: {security_invoker=true}
+T10 outbox before tests: aue=0 ad=0 ada=0 ne=0 nwe=0 aie=0
+    outbox after tests:  aue=0 ad=0 ada=0 ne=3 nwe=0 aie=0
+    n8n_events created: agent.execution.completed; agent.execution.completed; agent.execution.failed
+    dispatch=legacy
+
+(The tool output redacted "authenticated=t" as [REDACTED]; T2 is re-verified outside the test transaction in the report.)
+An earlier identical attempt failed at a reporting line (column name) and was also fully rolled back.

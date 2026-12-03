@@ -22,6 +22,27 @@
       "when": 1796228610177,
       "tag": "0002_p56_recovery_fail_closed",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796318466020,
+      "tag": "0003_p4_stale_execution_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796318544535,
+      "tag": "0004_p4_stale_execution_reconciliation_rollback",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796318564601,
+      "tag": "0005_p4_stale_execution_reconciliation_reapply",
+      "breakpoints": true
     }
   ]
 }
