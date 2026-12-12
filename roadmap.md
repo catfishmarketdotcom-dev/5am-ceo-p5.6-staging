@@ -94,4 +94,13 @@ P5.6 remains NOT ACCEPTED. Fresh final backup and all live acceptance gates prec
 - [x] Preserve post-provider and validation-failure usage; expose persistence diagnostics; count search attempts separately
 - [x] Add and run deterministic regressions (123 passed; integration tests excluded under no-write boundary)
 - [x] Run typecheck/build/lint and integrity checks; record evidence and limitations in the Stage 3.1 report
-- [ ] Stage 3.1 owner review/acceptance — corrections verified locally; configured lint remains unclean; no later stage authorised
+- [ ] Stage 3.1 owner review/acceptance — corrections verified locally; no later stage authorised
+
+## Stage 3.1 — Independent lint remediation (staging only)
+- [x] Reproduce Stage 3 and Stage 3.1 lint counts; separate 50 added-line findings from inherited findings
+- [x] Format only Stage 3.1 additions/minimal enclosing test constructs; no seven-file Prettier run
+- [x] Remove the confirmed redundant social-search catch without changing error propagation
+- [x] Verify 123 tests, 307 assertions, typecheck, build and semantic lint; 16/16 protected hashes unchanged
+- [x] Diagnose full-lint timeout as generated `.oj-cache` traversal; complete source audit with command-line-only cache exclusion
+- [x] Record PASS WITH LIMITATIONS in docs/phase5.6-staging-stage3.1-lint-remediation-report.md
+- [ ] Owner review — 233 inherited reviewed-file formatting findings and repository-wide lint/tooling debt remain; no later stage authorised

@@ -92,24 +92,20 @@ async function sweepKeyword(
 ): Promise<RawMention[]> {
   const found: RawMention[] = [];
   for (const q of buildQueries(keyword)) {
-    try {
-      recordSearchAttempt(usage);
-      const res = await firecrawl.search(q, { limit: 5, tbs: "qdr:w" });
-      const web = searchResponseItems(res);
-      recordSearchResponse(usage, res, web.length);
-      for (const r of web) {
-        if (!r.url) continue;
-        found.push({
-          platform: detectPlatform(r.url),
-          external_url: r.url,
-          author: extractAuthor(r.url),
-          title: r.title ?? null,
-          snippet: r.description ?? r.title ?? "",
-          matched_keyword: keyword,
-        });
-      }
-    } catch (err) {
-      throw err;
+    recordSearchAttempt(usage);
+    const res = await firecrawl.search(q, { limit: 5, tbs: "qdr:w" });
+    const web = searchResponseItems(res);
+    recordSearchResponse(usage, res, web.length);
+    for (const r of web) {
+      if (!r.url) continue;
+      found.push({
+        platform: detectPlatform(r.url),
+        external_url: r.url,
+        author: extractAuthor(r.url),
+        title: r.title ?? null,
+        snippet: r.description ?? r.title ?? "",
+        matched_keyword: keyword,
+      });
     }
   }
   return found;
