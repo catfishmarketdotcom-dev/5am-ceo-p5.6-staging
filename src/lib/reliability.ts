@@ -1,3 +1,4 @@
+import type { LifecyclePersistence } from "./execution";
 import { z } from "zod";
 
 export const taskStatuses = ["pending", "in_progress", "blocked", "done", "archived"] as const;
@@ -39,5 +40,5 @@ export function normalizeSourceUrl(value: string): string | null {
 }
 
 export type BriefRunResult =
-  | { status: "ready" | "reused"; briefId: string; executionId?: string }
+  | { status: "ready" | "reused"; briefId: string; executionId?: string; lifecycle?: LifecyclePersistence }
   | { status: "in_progress"; retryAt: string };

@@ -74,7 +74,21 @@ export function searchResponseItems(
 /** Explicitly project the installed 0018 allowlist; diagnostics must not break usage writes. */
 export function persistedProviderUsage(usage: ProviderUsage): ProviderUsage {
   const { requests, results, credits, cost_status } = usage.search;
-  return { ai: { ...usage.ai }, search: { requests, results, credits, cost_status } };
+  const ai = usage.ai as Record<string, unknown>;
+  const calls = nonNegativeNumber(ai["calls"]);
+  // Allowlisted keys only; malformed values become null (unknown), never an invented measurement.
+  const projected = {
+    ...(calls === null ? {} : { calls }),
+    input_tokens: nonNegativeNumber(ai["input_tokens"]),
+    output_tokens: nonNegativeNumber(ai["output_tokens"]),
+    cost_credits: nonNegativeNumber(ai["cost_credits"]),
+    cost_status: costStatus(ai["cost_status"]),
+  } as ProviderUsage["ai"];
+  return { ai: projected, search: { requests, results, credits, cost_status } };
+}
+
+function costStatus(value: unknown): CostStatus {
+  return value === "provider_reported" || value === "estimated" ? value : "unknown";
 }
 
 /** Token counts are measured; monetary cost remains unknown unless explicitly supplied. */

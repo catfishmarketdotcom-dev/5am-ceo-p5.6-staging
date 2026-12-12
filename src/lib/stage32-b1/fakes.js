@@ -129,7 +129,8 @@ export function createPort(config = {}) {
     } catch (error) { return { data: null, error: { message: error.message } }; }
   }
   function from(table) {
-    if (!(table in tables)) forbid("database");
+    // agent_executions is a read-only view of the modeled lifecycle map (C1 read-back / eligibility checks).
+    if (!(table in tables) && table !== "agent_executions") forbid("database");
     const methods = [], filters = [];
     let single = false, inserted = null, countLimit;
     const query = {};
@@ -155,7 +156,7 @@ export function createPort(config = {}) {
         tables[table].push(...structuredClone(inserted));
         return success();
       }
-      let rows = tables[table].filter((row) => role(row.organization_id ?? (table === "organizations" ? row.id : null)));
+      let rows = (table === "agent_executions" ? [...executions.values()] : tables[table]).filter((row) => role(row.organization_id ?? (table === "organizations" ? row.id : null)));
       for (const { name, args: [key, value, extra] } of filters) {
         if (name === "eq" || name === "is") rows = rows.filter((r) => r[key] === value);
         if (name === "in") rows = rows.filter((r) => value.includes(r[key]));

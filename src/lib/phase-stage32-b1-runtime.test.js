@@ -280,12 +280,12 @@ b1("C11 installed projection strips search attempts and repeated writes replace 
   u.ai.calls = 2; recordAiResponse(u, { totalUsage: { inputTokens: 123, outputTokens: 45 } }); await recordExecutionUsage(p.client, e.id, u);
   expect(p.executions.get(e.id).provider_usage.ai.calls).toBe(2); expect(p.executions.get(e.id).provider_usage.ai.input_tokens).toBe(246);
 });
-b1("FINDING C12 AI projection copies unsupported AI field; modeled RPC rejects it", async () => {
+b1("C12 (resolved in C1) AI projection excludes unsupported AI field; modeled RPC accepts it", async () => {
   const p = createPort(); const e = await startExecution(p.client, { ...context(), trigger: "user" }, "rhea", "Synthetic");
   const u = usage(); u.ai.extra = "unsupported";
-  expect(persistedProviderUsage(u).ai.extra).toBe("unsupported");
-  expect((await recordExecutionUsage(p.client, e.id, u)).status).toBe("failed");
-  expect(p.executions.get(e.id).provider_usage).toEqual({});
+  expect(persistedProviderUsage(u).ai.extra).toBeUndefined();
+  expect((await recordExecutionUsage(p.client, e.id, u)).status).toBe("persisted");
+  expect(p.executions.get(e.id).provider_usage.ai).toEqual({ calls: 1, input_tokens: 123, output_tokens: 45, cost_credits: null, cost_status: "unknown" });
 });
 b1("C13 Nova timeout paths preserve attempts and prior provider usage", async () => {
   scenario.searchFailAt = 1;
@@ -328,16 +328,17 @@ b1("D4 invalid Nova and Avery outputs are never persisted as valid output", asyn
   await expect(generateBriefForUser(a.client, USER_A, options())).rejects.toThrow("Brief generation failed");
   expect(a.tables.org_briefs).toHaveLength(0); expect(onlyExecution(a, "avery").status).toBe("failed");
 });
-b1("FINDING D5 returned finish error leaves running record although runtime reports success", async () => {
+b1("D5 (resolved in C1) returned finish error is reported as unconfirmed, never success", async () => {
   const p = createPort({ fail: { "rpc:p4_finish_execution": {} } });
   const r = await runScoutForUser(p.client, USER_A, context());
-  expect(r.success).toBe(true); expect(onlyExecution(p, "rhea").status).toBe("running");
-  expect(diagnostics.some((d) => d[0] === "Agent run outcome could not be recorded.")).toBe(true);
+  expect(r.success).toBe(false); expect(onlyExecution(p, "rhea").status).toBe("running");
+  expect(r.diagnostics.lifecycle).toEqual({ status: "failed", code: "FINISH_PERSISTENCE_FAILED" });
+  expect(r.diagnostics.businessDataSaved).toBe(true);
 });
-b1("FINDING D6 thrown finish error returns failure after opportunity was already saved", async () => {
+b1("D6 (resolved in C1) thrown finish error after save discloses saved work", async () => {
   const p = createPort({ fail: { "rpc:p4_finish_execution": { mode: "throw" } } });
   const r = await runScoutForUser(p.client, USER_A, context());
-  expect(r.success).toBe(false); expect(r.error.message).toContain("No work was started");
+  expect(r.success).toBe(false); expect(r.error.message).not.toContain("No work was started"); expect(r.error.message).toContain("Results were saved");
   expect(p.tables.org_opportunities).toHaveLength(1); expect(onlyExecution(p, "rhea").status).toBe("running");
 });
 b1("D7 duplicate idempotency key skips second runtime and provider calls", async () => {
@@ -355,12 +356,12 @@ b1("D8 unknown result never retries and replayed unknown skips runtime", async (
   expect(r.status).toBe("unknown"); expect(callbacks).toBe(0);
   await expect(startExecution(p.client, { ...context(), trigger: "retry", retryOf: e.id }, "rhea", "Synthetic")).rejects.toThrow("could not be recorded");
 });
-b1("FINDING D9 late provider success returns success while persisted unknown remains unknown", async () => {
+b1("D9 (resolved in C1) late provider result after unknown is discarded and not reported as success", async () => {
   const p = createPort();
   scenario.onAi = () => { onlyExecution(p, "rhea").status = "unknown"; };
   const r = await runScoutForUser(p.client, USER_A, context());
-  expect(r.success).toBe(true); expect(onlyExecution(p, "rhea").status).toBe("unknown");
-  expect(p.tables.org_opportunities).toHaveLength(1); expect(local.ai).toBe(1); expect(retryAllowed("unknown")).toBe(false);
+  expect(r.success).toBe(false); expect(onlyExecution(p, "rhea").status).toBe("unknown");
+  expect(p.tables.org_opportunities).toHaveLength(0); expect(local.ai).toBe(1); expect(retryAllowed("unknown")).toBe(false);
 });
 b1("D10 recovery pure guard fails closed without executing any recovery handler", () => {
   expect(recoveryAllowed("legacy", "failed", false, "")).toBe(false);

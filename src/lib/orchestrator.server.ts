@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ZodTypeAny } from "zod";
 import type { AgentKey, ExecutionStatus, Trigger } from "./agent-registry";
 import { statusForResult } from "./agent-registry";
-import { executionFailure, type ExecutionResult, type UsagePersistence } from "./execution";
+import { executionFailure, type ExecutionResult, type LifecyclePersistence, type UsagePersistence } from "./execution";
 import { persistedProviderUsage } from "./provider-usage";
 
 export type ExecutionContext = { organizationId: string; businessId: string; trigger: Trigger; parentExecutionId?: string; retryOf?: string; idempotencyKey?: string };
@@ -25,9 +25,47 @@ export async function startExecution(supabase: SupabaseClient, ctx: ExecutionCon
   return row;
 }
 
-export async function finishExecution(supabase: SupabaseClient, id: string, status: ExecutionStatus, output: string | null, errorCode: string | null, cost = 0, briefId?: string) {
-  const { error } = await supabase.rpc("p4_finish_execution", { p_id: id, p_status: status, p_output: output, p_error: errorCode, p_cost: cost, p_brief: briefId ?? null });
-  if (error) console.error("Agent run outcome could not be recorded.");
+/** Reads the stored lifecycle status; null when it cannot be read (callers fail closed). */
+async function storedExecutionStatus(supabase: SupabaseClient, id: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.from("agent_executions").select("status").eq("id", id).maybeSingle();
+    const status = (data as { status?: unknown } | null)?.status;
+    return error || typeof status !== "string" ? null : status;
+  } catch {
+    return null;
+  }
+}
+
+/** Late results may be committed only while the stored run is still running; anything else fails closed. */
+export async function executionStillRunning(supabase: SupabaseClient, id: string): Promise<boolean> {
+  return (await storedExecutionStatus(supabase, id)) === "running";
+}
+
+/**
+ * The finish RPC returns void and silently keeps non-running rows, so the stored status is read back.
+ * Never throws: callers must not mistake a lifecycle write failure for work that was never started.
+ */
+export async function finishExecution(supabase: SupabaseClient, id: string, status: ExecutionStatus, output: string | null, errorCode: string | null, cost = 0, briefId?: string): Promise<LifecyclePersistence> {
+  let rpcFailed = false;
+  try {
+    const { error } = await supabase.rpc("p4_finish_execution", { p_id: id, p_status: status, p_output: output, p_error: errorCode, p_cost: cost, p_brief: briefId ?? null });
+    rpcFailed = Boolean(error);
+  } catch {
+    rpcFailed = true;
+  }
+  const stored = await storedExecutionStatus(supabase, id);
+  const lifecycle: LifecyclePersistence = stored === status ? { status: "confirmed" }
+    : stored !== null && stored !== "running" ? { status: "superseded", stored }
+    : rpcFailed ? { status: "failed", code: "FINISH_PERSISTENCE_FAILED" }
+    : { status: "unconfirmed", code: "FINISH_UNCONFIRMED" };
+  if (lifecycle.status !== "confirmed") console.error({ event: "agent.lifecycle.persistence", executionId: id, ...lifecycle });
+  return lifecycle;
+}
+
+/** Caller-visible status: only a confirmed write reports the intended status. */
+function reportedStatus(intended: ExecutionStatus, lifecycle: LifecyclePersistence): ExecutionStatus {
+  if (lifecycle.status === "confirmed") return intended;
+  return lifecycle.status === "superseded" ? (lifecycle.stored as ExecutionStatus) : "unknown";
 }
 
 /** Stores only the fixed, privacy-safe usage contract accepted by the database. */
@@ -66,6 +104,7 @@ export type Orchestrated<T> = {
   status: ExecutionStatus;
   result: ExecutionResult<T> | null;
   usagePersistence?: UsagePersistence;
+  lifecycle?: LifecyclePersistence;
 };
 
 /**
@@ -102,9 +141,21 @@ export async function orchestrate<T>(supabase: SupabaseClient, ctx: ExecutionCon
   const usagePersistence: UsagePersistence = result.usage
     ? await recordExecutionUsage(supabase, started.id, result.usage)
     : { status: "not_attempted" };
-  result = { ...result, diagnostics: { ...result.diagnostics, usagePersistence } };
-  await finishExecution(supabase, started.id, status, summary, error, cost);
-  return { executionId: started.id, status, result, usagePersistence };
+  const lifecycle = await finishExecution(supabase, started.id, status, summary, error, cost);
+  const businessDataSaved = result.diagnostics?.businessDataSaved;
+  const diagnostics = { ...result.diagnostics, usagePersistence, lifecycle };
+  if (lifecycle.status !== "confirmed" && result.success && result.status !== "paused") {
+    // Business records stay saved (no rollback, no replay), but success is never reported without a confirmed lifecycle.
+    const message = lifecycle.status === "superseded" && lifecycle.stored === "unknown"
+      ? "This run was already marked as having an unknown outcome. Its result was not confirmed; manual review is required and it will not be retried automatically."
+      : businessDataSaved
+        ? "Results were saved, but the run outcome could not be confirmed. Do not retry; manual review is required."
+        : "The run outcome could not be confirmed. Do not retry; manual review is required.";
+    result = { ...executionFailure("DATA_FAILED", message, result.usage), diagnostics };
+  } else {
+    result = { ...result, diagnostics };
+  }
+  return { executionId: started.id, status: reportedStatus(status, lifecycle), result, usagePersistence, lifecycle };
 }
 
 /** Explicit delegation; the database rejects paused receivers, loops and agents without delegate permission. */

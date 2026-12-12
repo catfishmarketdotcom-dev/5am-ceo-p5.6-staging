@@ -13,7 +13,7 @@ import {
   searchResponseItems,
   type ProviderUsage,
 } from "./provider-usage";
-import { orchestrate } from "./orchestrator.server";
+import { executionStillRunning, orchestrate } from "./orchestrator.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { controlledExecution } from "./execution-control.server";
@@ -115,6 +115,7 @@ async function runSocialSweepForUserRuntime(
   supabase: SupabaseClient,
   userId: string,
   tenant: { organizationId: string; businessId: string },
+  executionId: string,
 ): Promise<ExecutionResult<{ inserted: number; classified: number }>> {
   try { if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. Please retry."); }
@@ -226,12 +227,18 @@ ${batchInput}`,
     };
   });
 
+  // The stored lifecycle decides whether provider output may still be committed; late results are discarded.
+  if (!(await executionStillRunning(supabase, executionId)))
+    return {
+      ...executionFailure("DATA_FAILED", "This run was already marked as having an unknown outcome before results arrived. No new mentions were saved; manual review is required.", usage),
+      diagnostics: { usagePersistence: { status: "not_attempted" }, businessDataSaved: false, lateResultDiscarded: true },
+    };
   const { error } = await supabase.from("org_mentions").insert(rows);
   if (error) return executionFailure("DATA_FAILED", "Mentions could not be saved. Please retry.", usage);
 
   await supabase.rpc("p2_log_agent", { p_business: tenant.businessId, p_agent: "social", p_action: "social_sweep", p_detail: `Swept ${keywords.length} keywords, ingested ${rows.length} new mentions.` });
 
-  return { success: true, status: "success", data: { inserted: rows.length, classified: rows.length }, usage };
+  return { success: true, status: "success", data: { inserted: rows.length, classified: rows.length }, usage, diagnostics: { usagePersistence: { status: "not_attempted" }, businessDataSaved: true } };
   });
 }
 
@@ -248,7 +255,7 @@ export async function runSocialSweepForUser(
   }
   try {
     const run = await orchestrate(supabase, { ...tenant, trigger: "user" }, "nova", "Standalone social intelligence sweep",
-      () => runSocialSweepForUserRuntime(supabase, userId, tenant),
+      (executionId) => runSocialSweepForUserRuntime(supabase, userId, tenant, executionId),
       { summarize: d => `Saved ${d.inserted} new classified mentions with draft replies only.` });
     return run.result ?? (run.status === "paused"
       ? { success: true, status: "paused", data: null }

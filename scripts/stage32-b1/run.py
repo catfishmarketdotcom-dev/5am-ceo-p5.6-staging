@@ -14,7 +14,7 @@ BASELINE = [
     'src/lib/phase56.test.js', 'src/lib/phase-pilot.test.js',
     'src/lib/phase-rhea-output.test.js', 'src/lib/phase-usage-corrections.test.js',
 ]
-if sys.argv[1:] not in [['b1'], ['baseline'], ['network-negative'], ['budget-negative']]:
+if sys.argv[1:] not in [['b1'], ['c1'], ['baseline'], ['network-negative'], ['budget-negative']]:
     raise SystemExit('Only explicitly listed B1 suites/probes are permitted')
 if platform.machine() != 'x86_64':
     raise SystemExit('BLOCKED: seccomp syscall map requires Linux x86_64')
@@ -54,7 +54,9 @@ home = pathlib.Path('/tmp/stage32-b1-home')
 home.mkdir(exist_ok=True)
 env = {'PATH': os.defpath, 'HOME': str(home), 'B1_KERNEL_FENCE': '1',
        'TZ': 'UTC', 'NODE_ENV': 'test', 'BUN_TELEMETRY_DISABLE': '1'}
-suite = ['src/lib/phase-stage32-b1-runtime.test.js'] if sys.argv[1] == 'b1' else BASELINE
+SUITES = {'b1': ['src/lib/phase-stage32-b1-runtime.test.js'],
+          'c1': ['src/lib/phase-stage32-c1-corrections.test.js']}  # fixed paths only; no discovery
+suite = SUITES.get(sys.argv[1], BASELINE)
 if sys.argv[1].endswith('-negative'):
     env['B1_NEGATIVE_PROBE'] = sys.argv[1]
     suite = ['scripts/stage32-b1/negative.test.js']

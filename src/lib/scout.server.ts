@@ -12,7 +12,7 @@ import {
   recordSearchResponse,
   searchResponseItems,
 } from "./provider-usage";
-import { orchestrate } from "./orchestrator.server";
+import { executionStillRunning, orchestrate } from "./orchestrator.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { normalizeSourceUrl } from "./reliability";
@@ -205,6 +205,7 @@ async function runScoutForUserRuntime(
   supabase: SupabaseClient,
   userId: string,
   tenant: { organizationId: string; businessId: string },
+  executionId: string,
 ): Promise<ExecutionResult<{ inserted: number; updated?: number }>> {
   let policy;
   try { policy = await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId); }
@@ -255,6 +256,16 @@ async function runScoutForUserRuntime(
       "Business settings could not be read. Please retry.",
       result.usage,
     );
+  // The stored lifecycle decides whether provider output may still be committed; late results are discarded.
+  if (!(await executionStillRunning(supabase, executionId)))
+    return {
+      ...executionFailure(
+        "DATA_FAILED",
+        "This run was already marked as having an unknown outcome before results arrived. No new results were saved; manual review is required.",
+        result.usage,
+      ),
+      diagnostics: { usagePersistence: { status: "not_attempted" }, businessDataSaved: false, lateResultDiscarded: true },
+    };
   let saved;
   try {
     saved = await saveOpportunities(
@@ -273,7 +284,7 @@ async function runScoutForUserRuntime(
 
   await supabase.rpc("p2_log_agent", { p_business: business.id, p_agent: "scout", p_action: "scout_swept", p_detail: `Saved ${saved.inserted} new findings and refreshed ${saved.updated} existing findings from live web signals.` });
 
-  return { success: true, status: "success", data: saved, ...(result.execution ? { execution: result.execution } : {}), ...(result.usage ? { usage: result.usage } : {}) };
+  return { success: true, status: "success", data: saved, ...(result.execution ? { execution: result.execution } : {}), ...(result.usage ? { usage: result.usage } : {}), diagnostics: { usagePersistence: { status: "not_attempted" }, businessDataSaved: true } };
 }
 
 /** Standalone discovery uses the same native run history as brief-delegated discovery. */
@@ -289,12 +300,13 @@ export async function runScoutForUser(
   }
   try {
     const run = await orchestrate(supabase, { ...tenant, trigger: "user" }, "rhea", "Standalone opportunity discovery",
-      () => runScoutForUserRuntime(supabase, userId, tenant),
+      (executionId) => runScoutForUserRuntime(supabase, userId, tenant, executionId),
       { summarize: d => `Saved ${d.inserted} new findings and refreshed ${d.updated ?? 0} existing findings.` });
     return run.result ?? (run.status === "paused"
       ? { success: true, status: "paused", data: null }
       : executionFailure("DATA_FAILED", "The agent run did not start. No work was performed."));
   } catch {
+    // Reached only when the run could not be started; later lifecycle failures are returned, not thrown.
     return executionFailure("DATA_FAILED", "The agent run could not be recorded. No work was started.");
   }
 }

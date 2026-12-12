@@ -60,10 +60,12 @@ function fakeClient(social = false, { policyFailAt = 0, saveFails = false } = {}
   const writes = [];
   const rpcCalls = [];
   let policyReads = 0;
+  let lifecycle = "running"; // C1: models the existing finish contract for lifecycle read-back.
   const tenantBusiness = { id: "00000000-0000-4000-8000-000000000001", organization_id: "00000000-0000-4000-8000-000000000010", name: "IAM.ng", sector: "SaaS" };
   const client = {
     rpc(name, payload) {
       rpcCalls.push({ name, payload });
+      if (name === "p4_finish_execution" && lifecycle === "running") lifecycle = payload.p_status;
       if (name === "p2_save_opportunities")
         return Promise.resolve({
           data: saveFails ? null : { inserted: 1, updated: 0 },
@@ -75,7 +77,7 @@ function fakeClient(social = false, { policyFailAt = 0, saveFails = false } = {}
       return Promise.resolve({ data, error: null });
     },
     from(table) {
-      const result = { data: table === "org_businesses" ? tenantBusiness : table === "org_monitor_keywords" && social ? [{ keyword: "IAM.ng", kind: "brand" }] : [], error: null };
+      const result = { data: table === "agent_executions" ? { status: lifecycle } : table === "org_businesses" ? tenantBusiness : table === "org_monitor_keywords" && social ? [{ keyword: "IAM.ng", kind: "brand" }] : [], error: null };
       if (table === "org_agent_settings" && ++policyReads === policyFailAt)
         result.error = { message: "Synthetic policy failure" };
       const query = { then(resolve) { return Promise.resolve(result).then(resolve); } };

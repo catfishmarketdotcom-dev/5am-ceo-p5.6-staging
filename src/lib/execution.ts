@@ -8,6 +8,19 @@ export type UsagePersistence =
   | { status: "not_attempted" }
   | { status: "persisted" }
   | { status: "failed"; code: "USAGE_PERSISTENCE_FAILED" };
+/** Lifecycle persistence is verified separately from business output; only "confirmed" proves the stored outcome. */
+export type LifecyclePersistence =
+  | { status: "confirmed" }
+  | { status: "failed"; code: "FINISH_PERSISTENCE_FAILED" }
+  | { status: "unconfirmed"; code: "FINISH_UNCONFIRMED" }
+  | { status: "superseded"; stored: string };
+export type ExecutionDiagnostics = {
+  usagePersistence: UsagePersistence;
+  lifecycle?: LifecyclePersistence;
+  /** Set by runtimes that commit business records; true means records were saved before the outcome below. */
+  businessDataSaved?: boolean;
+  lateResultDiscarded?: boolean;
+};
 export type ExecutionResult<T> = (
   | { success: true; status: "success" | "no_results"; data: T; execution?: ExecutionTiming; usage?: ProviderUsage }
   | { success: true; status: "paused"; data: null; usage?: ProviderUsage }
@@ -23,7 +36,7 @@ export type ExecutionResult<T> = (
       };
       usage?: ProviderUsage;
     }
-) & { diagnostics?: { usagePersistence: UsagePersistence } };
+) & { diagnostics?: ExecutionDiagnostics };
 
 export function executionFailure(code: ExecutionCode, message: string, usage?: ProviderUsage): ExecutionResult<never> {
   return { success: false, error: { code, message }, ...(usage ? { usage } : {}) };

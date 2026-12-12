@@ -12,7 +12,7 @@ import { runScoutWithControl } from "@/lib/scout.server";
 import { businessClock, normalizeSourceUrl, type BriefRunResult } from "./reliability";
 import { claimBrief, commitBrief, releaseBrief } from "./reliability.server";
 import { agentKeys, agentRegistry, keyForRole, outputSchemas } from "./agent-registry";
-import { COST, delegateTask, enqueueIntegration, finishExecution, orchestrate, recordExecutionUsage, startExecution } from "./orchestrator.server";
+import { COST, delegateTask, enqueueIntegration, executionStillRunning, finishExecution, orchestrate, recordExecutionUsage, startExecution } from "./orchestrator.server";
 
 // Plain-text JSON is validated by the shared normaliser. Keep transport bounds
 // in the prompt and apply business-rule limits after schema validation below.
@@ -200,9 +200,13 @@ Every field is required.`;
       ...output.opportunities.filter(o => o.source_agent !== "scout"),
     ].slice(0, 6);
   }
+  // The stored lifecycle decides whether the late AI result may still be committed as a brief.
+  if (!(await executionStillRunning(supabase, avery.id))) throw new Error("Avery's run was already marked as having an unknown outcome before the brief arrived. No brief was saved; manual review is required.");
   const briefId = await commitBrief(supabase, userId, business.id, today, claim.token, output);
   await recordExecutionUsage(supabase, avery.id, usage);
-  await finishExecution(supabase, avery.id, "success", `Brief ready: ${output.todays_three.length} priorities, ${output.tasks.length} tasks`, null, COST.aiCall * aiCalls, briefId);
+  const lifecycle = await finishExecution(supabase, avery.id, "success", `Brief ready: ${output.todays_three.length} priorities, ${output.tasks.length} tasks`, null, COST.aiCall * aiCalls, briefId);
+  // The brief is saved; without a confirmed lifecycle no delegation or integration intent follows from it.
+  if (lifecycle.status !== "confirmed") return { status: "ready", briefId, executionId: avery.id, lifecycle };
   // Explicit delegation of generated tasks to their receiving agent; paused receivers are rejected by the database.
   const { data: generated } = await supabase.from("org_tasks").select("id,title,agent").eq("organization_id", options.organizationId).eq("business_id", business.id).eq("brief_id", briefId).not("generated_key", "is", null);
   for (const t of generated ?? []) {
@@ -210,7 +214,7 @@ Every field is required.`;
     if (role && role !== "ceo") await delegateTask(supabase, avery.id, keyForRole(role), { title: t.title, existingTaskId: t.id });
   }
   await enqueueIntegration(supabase, avery.id, "brief.ready", { brief_id: briefId, business_date: today });
-  return { status: "ready", briefId, executionId: avery.id };
+  return { status: "ready", briefId, executionId: avery.id, lifecycle };
   } catch (error) {
     await releaseBrief(supabase, userId, business.id, today, claim.token);
     if (usage.ai.calls > 0) await recordExecutionUsage(supabase, avery.id, usage);

@@ -121,3 +121,10 @@ P5.6 NOT ACCEPTED. Production cutover HOLD. Business Discovery and Stage 4 defer
 - [ ] Owner review of B1 evidence/findings — no fixes, B2/B3, Business Discovery or Stage 4 authorised
 
 P5.6 NOT ACCEPTED. Production cutover HOLD.
+
+## Stage 3.2 C1 — Runtime usage projection and lifecycle integrity corrections
+- [x] C12 strict AI usage projection; D5/D6 verified finish outcome and saved-work disclosure; D9 eligibility check before every late commit
+- [x] C1 27/0, B1 41/0, baseline 123/0 under kernel/JS fences; 16 protected files identical — docs/phase5.6-staging-stage3.2-c1-corrections-report.md
+- [ ] Owner review of C1 (PARTIAL: D9 check-then-write atomicity needs B2/DB approval) — no B2, B3, Business Discovery or Stage 4 authorised
+
+P5.6 NOT ACCEPTED. Production cutover HOLD.

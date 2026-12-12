@@ -13,11 +13,19 @@ import { executionFailure } from "./execution";
 const ctx = { organizationId: "synthetic-org", businessId: "synthetic-business", trigger: "user" };
 function fakeClient({ failUsage = false, throwUsage = false } = {}) {
   const calls = [];
+  // C1: models the existing p4_finish_execution contract (running rows only) for lifecycle read-back.
+  let lifecycle = "running";
   return {
     calls,
     client: {
+      from(table) {
+        if (table !== "agent_executions") throw new Error(`unexpected table ${table}`);
+        const query = { select: () => query, eq: () => query, maybeSingle: () => Promise.resolve({ data: { status: lifecycle }, error: null }) };
+        return query;
+      },
       async rpc(name, payload) {
         calls.push({ name, payload });
+        if (name === "p4_finish_execution" && lifecycle === "running") lifecycle = payload.p_status;
         if (name === "p4_start_execution")
           return { data: { id: "synthetic-run", replay: false, status: "running" }, error: null };
         if (name === "p4_record_execution_usage") {

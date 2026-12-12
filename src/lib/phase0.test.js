@@ -33,14 +33,18 @@ afterEach(() => { savedEnv.forEach(([name, value]) => { if (value === undefined)
 function fakeClient(settings = [], business = { id: "00000000-0000-4000-8000-000000000001", name: "Test business", sector: "SaaS" }) {
   const writes = [];
   const reads = [];
+  const lifecycle = new Map(); // C1: models the existing finish contract for lifecycle read-back.
   const client = { rpc(name, payload) {
     writes.push({ table: name, method: "rpc", payload });
+    if (name === "p4_start_execution") { const data = { id: `00000000-0000-4000-8000-0000000000${(0xe1 + lifecycle.size).toString(16)}`, replay: false, status: ["avery", "rhea", "nova"].includes(payload.p_agent) ? "running" : "unavailable" }; lifecycle.set(data.id, data.status); return Promise.resolve({ data, error: null }); }
+    if (name === "p4_finish_execution" && lifecycle.get(payload.p_id) === "running") lifecycle.set(payload.p_id, payload.p_status);
     const data = name === "p2_claim_brief" ? { status: "claimed", token: "00000000-0000-4000-8000-000000000002" }
       : name === "p2_commit_brief" ? "00000000-0000-4000-8000-000000000003"
       : name === "p4_start_execution" ? { id: "00000000-0000-4000-8000-0000000000e1", replay: false, status: ["avery", "rhea", "nova"].includes(payload.p_agent) ? "running" : "unavailable" } : null;
     return Promise.resolve({ data, error: null });
   }, from(table) {
     reads.push(table);
+    if (table === "agent_executions") { let executionId; const q = { select: () => q, eq: (_k, v) => { executionId = v; return q; }, maybeSingle: () => Promise.resolve({ data: lifecycle.has(executionId) ? { status: lifecycle.get(executionId) } : null, error: null }) }; return q; }
     const data = table === "org_agent_settings" ? settings : table === "org_businesses" ? business
       : table === "organizations" ? { name: "Test", timezone: "UTC" }
       : table === "org_briefs" ? { id: "brief-test" } : table === "org_monitor_keywords" ? [{ keyword: "Test" }] : [];
