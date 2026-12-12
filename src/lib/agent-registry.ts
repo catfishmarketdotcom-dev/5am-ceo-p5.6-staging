@@ -31,12 +31,17 @@ export function delegationAllowed(chain: readonly string[], from: string, to: st
   return to !== from && !chain.includes(to) && depth < MAX_DELEGATION_DEPTH;
 }
 
-export const executionStatuses = ["running", "success", "no_results", "paused", "unavailable", "rate_limited", "failed", "rejected"] as const;
+export const executionStatuses = ["running", "success", "no_results", "paused", "unavailable", "rate_limited", "failed", "rejected", "abandoned", "unknown"] as const;
 export type ExecutionStatus = (typeof executionStatuses)[number];
 export const executionStatusLabels: Record<ExecutionStatus, string> = {
   running: "Running", success: "Ran", no_results: "Ran — nothing new", paused: "Paused", unavailable: "Not yet available",
-  rate_limited: "Cooling down", failed: "Failed", rejected: "Rejected",
+  rate_limited: "Cooling down", failed: "Failed", rejected: "Rejected", abandoned: "Abandoned", unknown: "Outcome unknown — review",
 };
+/** Ambiguous outcomes must never be retried automatically. */
+export function retryAllowed(status: ExecutionStatus): boolean {
+  return status === "failed" || status === "rate_limited" || status === "abandoned";
+}
+
 export function statusForResult(result: ExecutionResult<unknown>): { status: ExecutionStatus; error: string | null } {
   if (result.success) return { status: result.status, error: null };
   return { status: result.error.code === "RATE_LIMITED" ? "rate_limited" : "failed", error: result.error.code };

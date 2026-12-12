@@ -2,8 +2,11 @@ import { businessBrainContext, type BusinessBrain } from "./business-brain";
 import { executionFailure, providerFailure, type ExecutionResult } from "./execution";
 import { readAgentPolicy } from "./agent-policy.server";
 import Firecrawl from "@mendable/firecrawl-js";
-import { generateText, Output } from "ai";
+import { generateText } from "ai";
 import { z } from "zod";
+import { normalizeStructuredOutput, STRUCTURED_OUTPUT_RULES } from "./structured-output";
+import { createProviderUsage, recordAiResponse, recordSearchResponse } from "./provider-usage";
+import { orchestrate } from "./orchestrator.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { normalizeSourceUrl } from "./reliability";
@@ -28,9 +31,9 @@ const OpportunitySchema = z.object({
   opportunities: z
     .array(
       z.object({
-        title: z.string(),
-        summary: z.string(),
-        source_url: z.string(),
+        title: z.string().min(1),
+        summary: z.string().min(1),
+        source_url: z.string().min(1),
         score: z.number().min(0).max(100),
         category: z.enum([
           "partnership",
@@ -43,6 +46,17 @@ const OpportunitySchema = z.object({
     )
     .max(8),
 });
+
+/** Accept the captured legacy bare-array transport; every record is still schema-validated. */
+function normalizeOpportunityTransport(value: unknown): unknown {
+  const envelope = Array.isArray(value) ? { opportunities: value } : value;
+  if (!envelope || typeof envelope !== "object" || !("opportunities" in envelope) || !Array.isArray(envelope.opportunities)) return envelope;
+  return {
+    ...envelope,
+    opportunities: envelope.opportunities.map(item =>
+      item && typeof item === "object" && !("category" in item) ? { ...item, category: "market_signal" } : item),
+  };
+}
 
 function buildQueries(business: {
   sector?: string | null;
@@ -78,6 +92,7 @@ export async function runScout(
 
   const firecrawl = new Firecrawl({ apiKey: firecrawlKey });
   const queries = buildQueries(business);
+  const usage = createProviderUsage();
 
   const findings: ScoutFinding[] = [];
   for (const q of queries) {
@@ -92,6 +107,7 @@ export async function runScout(
         ((res as { data?: Array<{ url?: string; title?: string; description?: string }> })
           .data ??
           []);
+      recordSearchResponse(usage, res, web.length);
       for (const r of web) {
         if (!r.url || !r.title) continue;
         const normalized = normalizeSourceUrl(r.url);
@@ -103,7 +119,7 @@ export async function runScout(
         });
       }
     } catch (err) {
-      return providerFailure(err, "SEARCH_FAILED");
+      return providerFailure(err, "SEARCH_FAILED", usage);
     }
   }
 
@@ -116,7 +132,7 @@ export async function runScout(
   });
 
   if (unique.length === 0) {
-    return { success: true, status: "no_results", data: { findings: [], opportunities: [] } };
+    return { success: true, status: "no_results", data: { findings: [], opportunities: [] }, usage };
   }
 
   // Use AI to qualify findings into scored opportunities tied to the business
@@ -129,7 +145,8 @@ export async function runScout(
     .join("\n\n");
 
   try {
-    const { output } = await generateText({
+    usage.ai.calls++;
+    const response = await generateText({
       model: gateway("google/gemini-2.5-flash"),
       system:
         "You are Rhea, an Opportunity Scout. You scan real-world signals and qualify which are genuinely actionable for a specific founder. Be ruthless — discard noise. Score 0-100 by relevance × actionability × urgency.",
@@ -137,17 +154,22 @@ export async function runScout(
 
 Below are real signals pulled from the open web in the last 7 days. Pick the 3-6 most actionable for this founder. Each opportunity must reference the source URL it came from. Rewrite the title/summary to make the founder's next move obvious.
 
+${STRUCTURED_OUTPUT_RULES}
+Contract: {"opportunities":[{"title":"string","summary":"string","source_url":"one supplied URL","score":0,"category":"partnership | tender | market_signal | competitor | press"}]}
+Every field is required. score is a number from 0 to 100. Return an empty opportunities array when nothing is actionable.
+
 ${findingsText}`,
-      output: Output.object({ schema: OpportunitySchema }),
     });
+    recordAiResponse(usage, response);
+    const output = normalizeStructuredOutput(response.text, OpportunitySchema, { prepare: normalizeOpportunityTransport });
     const allowedUrls = new Set(unique.map(f => f.url));
     const opportunities = output.opportunities.flatMap(o => {
       const url = normalizeSourceUrl(o.source_url);
       return url && allowedUrls.has(url) ? [{ ...o, source_url: url }] : [];
     });
-    return { success: true, status: opportunities.length ? "success" : "no_results", data: { findings: unique, opportunities } };
+    return { success: true, status: opportunities.length ? "success" : "no_results", data: { findings: unique, opportunities }, usage };
   } catch (err) {
-    return providerFailure(err, "AI_FAILED");
+    return providerFailure(err, "AI_FAILED", usage);
   }
 }
 
@@ -177,7 +199,7 @@ export async function runScoutWithControl(
   return result;
 }
 
-export async function runScoutForUser(
+async function runScoutForUserRuntime(
   supabase: SupabaseClient,
   userId: string,
   tenant: { organizationId: string; businessId: string },
@@ -197,8 +219,8 @@ export async function runScoutForUser(
   const result = await runScoutWithControl(supabase, userId, business);
   if (!result.success || result.status === "paused") return result;
   const { opportunities } = result.data;
-  if (opportunities.length === 0) return { success: true, status: "no_results", data: { inserted: 0 }, ...(result.execution ? { execution: result.execution } : {}) };
-  try { if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("scout")) return { success: true, status: "paused", data: null }; }
+  if (opportunities.length === 0) return { success: true, status: "no_results", data: { inserted: 0 }, ...(result.execution ? { execution: result.execution } : {}), ...(result.usage ? { usage: result.usage } : {}) };
+  try { if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("scout")) return { success: true, status: "paused", data: null, ...(result.usage ? { usage: result.usage } : {}) }; }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No new results were saved."); }
 
   if (!business?.id) return executionFailure("DATA_FAILED", "Business settings could not be read. Please retry.");
@@ -208,5 +230,28 @@ export async function runScoutForUser(
 
   await supabase.rpc("p2_log_agent", { p_business: business.id, p_agent: "scout", p_action: "scout_swept", p_detail: `Saved ${saved.inserted} new findings and refreshed ${saved.updated} existing findings from live web signals.` });
 
-  return { success: true, status: "success", data: saved, ...(result.execution ? { execution: result.execution } : {}) };
+  return { success: true, status: "success", data: saved, ...(result.execution ? { execution: result.execution } : {}), ...(result.usage ? { usage: result.usage } : {}) };
+}
+
+/** Standalone discovery uses the same native run history as brief-delegated discovery. */
+export async function runScoutForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  tenant: { organizationId: string; businessId: string },
+): Promise<ExecutionResult<{ inserted: number; updated?: number }>> {
+  try {
+    if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("scout")) return { success: true, status: "paused", data: null };
+  } catch {
+    return executionFailure("DATA_FAILED", "Agent settings could not be read. Please retry.");
+  }
+  try {
+    const run = await orchestrate(supabase, { ...tenant, trigger: "user" }, "rhea", "Standalone opportunity discovery",
+      () => runScoutForUserRuntime(supabase, userId, tenant),
+      { summarize: d => `Saved ${d.inserted} new findings and refreshed ${d.updated ?? 0} existing findings.` });
+    return run.result ?? (run.status === "paused"
+      ? { success: true, status: "paused", data: null }
+      : executionFailure("DATA_FAILED", "The agent run did not start. No work was performed."));
+  } catch {
+    return executionFailure("DATA_FAILED", "The agent run could not be recorded. No work was started.");
+  }
 }

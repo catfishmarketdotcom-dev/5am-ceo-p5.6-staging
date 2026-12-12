@@ -1,24 +1,29 @@
 import { resolveAgent, type AgentRole } from "./agents";
+import type { ProviderUsage } from "./provider-usage";
+import { StructuredOutputError } from "./structured-output";
 
-export type ExecutionCode = "MISSING_CONFIG" | "SEARCH_FAILED" | "AI_FAILED" | "RATE_LIMITED" | "DATA_FAILED";
+export type ExecutionCode = "MISSING_CONFIG" | "SEARCH_FAILED" | "AI_FAILED" | "AI_OUTPUT_INVALID" | "RATE_LIMITED" | "DATA_FAILED";
 export type ExecutionTiming = { nextAllowedAt: string; lastStartedAt: string; serverNow: string };
 export type ExecutionResult<T> =
-  | { success: true; status: "success" | "no_results"; data: T; execution?: ExecutionTiming }
-  | { success: true; status: "paused"; data: null }
-  | { success: false; error: { code: ExecutionCode; message: string; retryAfterSeconds?: number; nextAllowedAt?: string; lastStartedAt?: string; serverNow?: string } };
+  | { success: true; status: "success" | "no_results"; data: T; execution?: ExecutionTiming; usage?: ProviderUsage }
+  | { success: true; status: "paused"; data: null; usage?: ProviderUsage }
+  | { success: false; error: { code: ExecutionCode; message: string; retryAfterSeconds?: number; nextAllowedAt?: string; lastStartedAt?: string; serverNow?: string }; usage?: ProviderUsage };
 
-export function executionFailure(code: ExecutionCode, message: string): ExecutionResult<never> {
-  return { success: false, error: { code, message } };
+export function executionFailure(code: ExecutionCode, message: string, usage?: ProviderUsage): ExecutionResult<never> {
+  return { success: false, error: { code, message }, ...(usage ? { usage } : {}) };
 }
 
-export function providerFailure(error: unknown, stage: "SEARCH_FAILED" | "AI_FAILED") {
+export function providerFailure(error: unknown, stage: "SEARCH_FAILED" | "AI_FAILED", usage?: ProviderUsage) {
+  if (error instanceof StructuredOutputError) {
+    return executionFailure("AI_OUTPUT_INVALID", `AI response validation failed (${error.code}). No new results were saved. Please retry.`, usage);
+  }
   const status = typeof error === "object" && error !== null
     ? ("statusCode" in error ? error.statusCode : "status" in error ? error.status : null)
     : null;
   return executionFailure(status === 429 ? "RATE_LIMITED" : stage,
     status === 429 ? "The service rate limit was reached. Please try again later."
       : stage === "SEARCH_FAILED" ? "Live search failed. Please retry; contact the app owner if it continues."
-      : "AI analysis failed. No new results were saved. Please retry.");
+      : "AI analysis failed. No new results were saved. Please retry.", usage);
 }
 
 export type AgentSetting = { agent: string; enabled: boolean; custom_prompt?: string | null };

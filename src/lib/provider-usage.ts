@@ -1,0 +1,47 @@
+export type CostStatus = "provider_reported" | "estimated" | "unknown";
+
+export type ProviderUsage = {
+  ai: {
+    calls: number;
+    input_tokens: number | null;
+    output_tokens: number | null;
+    cost_credits: number | null;
+    cost_status: CostStatus;
+  };
+  search: {
+    requests: number;
+    results: number;
+    credits: number | null;
+    cost_status: CostStatus;
+  };
+};
+
+export function createProviderUsage(): ProviderUsage {
+  return {
+    ai: { calls: 0, input_tokens: null, output_tokens: null, cost_credits: null, cost_status: "unknown" },
+    search: { requests: 0, results: 0, credits: null, cost_status: "unknown" },
+  };
+}
+
+function nonNegativeNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/** The installed search client exposes credits only when the provider supplies them. */
+export function recordSearchResponse(usage: ProviderUsage, response: unknown, resultCount: number): void {
+  usage.search.requests++;
+  usage.search.results += Math.max(0, resultCount);
+  const reported = nonNegativeNumber((response as { creditsUsed?: unknown } | null)?.creditsUsed);
+  if (reported !== null) {
+    usage.search.credits = (usage.search.credits ?? 0) + reported;
+    usage.search.cost_status = "provider_reported";
+  }
+}
+
+/** Token counts are measured; monetary cost remains unknown unless explicitly supplied. */
+export function recordAiResponse(usage: ProviderUsage, result: { totalUsage?: { inputTokens?: number | undefined; outputTokens?: number | undefined } | undefined }): void {
+  const input = nonNegativeNumber(result.totalUsage?.inputTokens);
+  const output = nonNegativeNumber(result.totalUsage?.outputTokens);
+  usage.ai.input_tokens = input === null ? usage.ai.input_tokens : (usage.ai.input_tokens ?? 0) + input;
+  usage.ai.output_tokens = output === null ? usage.ai.output_tokens : (usage.ai.output_tokens ?? 0) + output;
+}

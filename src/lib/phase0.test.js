@@ -10,7 +10,7 @@ mock.module("@mendable/firecrawl-js", () => ({ default: class {
 } }));
 mock.module("ai", () => ({
   Output: { object: () => ({}) }, NoObjectGeneratedError: { isInstance: () => false },
-  generateText: async () => { modelCalls++; if (aiError) throw aiError; return { output: modelOutput, text: "Reply" }; },
+  generateText: async () => { modelCalls++; if (aiError) throw aiError; return { output: modelOutput, text: typeof modelOutput === "string" ? modelOutput : JSON.stringify(modelOutput), totalUsage: { inputTokens: 10, outputTokens: 20 } }; },
 }));
 mock.module("./ai-gateway.server", () => ({ createLovableAiGatewayProvider: () => () => ({}) }));
 

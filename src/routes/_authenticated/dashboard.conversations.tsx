@@ -94,7 +94,8 @@ const name = (key: string) => agentById[agentRegistry[key as AgentKey]?.role_id 
 const when = (v: string) => new Date(v).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const triggerLabel: Record<string, string> = { user: "Started by you", schedule: "Scheduled", agent: "Requested by an agent", retry: "Retry" };
 
-type Run = { id: string; agent_key: string; trigger_type: string; status: string; output_summary: string | null; error_code: string | null; started_at: string; duration_ms: number | null; estimated_cost: number; parent_execution_id: string | null; retry_of: string | null };
+type ProviderUsage = { ai?: { calls?: number; input_tokens?: number | null; output_tokens?: number | null; cost_status?: string }; search?: { requests?: number; results?: number; credits?: number | null; cost_status?: string } };
+type Run = { id: string; agent_key: string; trigger_type: string; status: string; output_summary: string | null; error_code: string | null; started_at: string; duration_ms: number | null; estimated_cost: number; provider_usage: ProviderUsage; parent_execution_id: string | null; retry_of: string | null };
 function RunList({ runs }: { runs: Run[] }) {
   if (!runs.length) return <p className="rounded-sm border border-dashed border-border bg-surface p-8 text-center text-sm text-muted-foreground">No agent runs recorded yet. Generate a brief to start one.</p>;
   const parentAgent = (id: string | null) => runs.find(r => r.id === id)?.agent_key;
@@ -111,6 +112,11 @@ function RunList({ runs }: { runs: Run[] }) {
             {r.duration_ms !== null && ` · ${(r.duration_ms / 1000).toFixed(1)}s`} · est. ${Number(r.estimated_cost).toFixed(4)}
             {r.retry_of && " · retry"}{r.error_code && ` · ${r.error_code}`}
           </p>
+          {(r.provider_usage?.ai?.calls || r.provider_usage?.search?.requests) ? <p className="mt-1 text-xs text-muted-foreground">
+            {r.provider_usage.ai?.calls ? `AI: ${r.provider_usage.ai.calls} call${r.provider_usage.ai.calls === 1 ? "" : "s"}, ${r.provider_usage.ai.input_tokens ?? "?"} in / ${r.provider_usage.ai.output_tokens ?? "?"} out tokens, cost ${r.provider_usage.ai.cost_status === "provider_reported" ? "reported" : "unknown"}` : ""}
+            {r.provider_usage.ai?.calls && r.provider_usage.search?.requests ? " · " : ""}
+            {r.provider_usage.search?.requests ? `Search: ${r.provider_usage.search.requests} requests, ${r.provider_usage.search.results ?? 0} results, ${r.provider_usage.search.cost_status === "provider_reported" ? `${r.provider_usage.search.credits ?? 0} credits` : "cost unknown"}` : ""}
+          </p> : null}
           {r.output_summary && <p className="mt-2">{r.output_summary}</p>}
         </li>
       ))}

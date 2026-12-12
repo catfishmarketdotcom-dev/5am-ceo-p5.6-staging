@@ -7,7 +7,14 @@ import { executionFailure, type ExecutionResult } from "./execution";
 export type ExecutionContext = { organizationId: string; businessId: string; trigger: Trigger; parentExecutionId?: string; retryOf?: string; idempotencyKey?: string };
 type Started = { id: string; replay: boolean; status: ExecutionStatus; error_code?: string | null };
 
+/** Marks this business's runs with no outcome after the lease window as unknown (never retried). */
+export async function reconcileStaleExecutions(supabase: SupabaseClient, ctx: Pick<ExecutionContext, "organizationId" | "businessId">) {
+  const { error } = await supabase.rpc("p4_reconcile_stale_executions", { p_org: ctx.organizationId, p_business: ctx.businessId, p_minutes: 30 });
+  if (error) console.error("Stale agent runs could not be reconciled.");
+}
+
 export async function startExecution(supabase: SupabaseClient, ctx: ExecutionContext, agent: AgentKey, input: string): Promise<Started> {
+  await reconcileStaleExecutions(supabase, ctx);
   const { data, error } = await supabase.rpc("p4_start_execution", {
     p_org: ctx.organizationId, p_business: ctx.businessId, p_agent: agent, p_trigger: ctx.trigger,
     p_parent: ctx.parentExecutionId ?? null, p_retry_of: ctx.retryOf ?? null, p_idempotency_key: ctx.idempotencyKey ?? null, p_input: input,
@@ -20,6 +27,12 @@ export async function startExecution(supabase: SupabaseClient, ctx: ExecutionCon
 export async function finishExecution(supabase: SupabaseClient, id: string, status: ExecutionStatus, output: string | null, errorCode: string | null, cost = 0, briefId?: string) {
   const { error } = await supabase.rpc("p4_finish_execution", { p_id: id, p_status: status, p_output: output, p_error: errorCode, p_cost: cost, p_brief: briefId ?? null });
   if (error) console.error("Agent run outcome could not be recorded.");
+}
+
+/** Stores only the fixed, privacy-safe usage contract accepted by the database. */
+export async function recordExecutionUsage(supabase: SupabaseClient, id: string, usage: NonNullable<ExecutionResult<unknown>["usage"]>) {
+  const { error } = await supabase.rpc("p4_record_execution_usage", { p_id: id, p_usage: usage });
+  if (error) console.error("Agent usage could not be recorded.");
 }
 
 export type Orchestrated<T> = { executionId: string; status: ExecutionStatus; result: ExecutionResult<T> | null };
@@ -43,6 +56,7 @@ export async function orchestrate<T>(supabase: SupabaseClient, ctx: ExecutionCon
   const { status, error } = statusForResult(result);
   const summary = result.success && result.status !== "paused" && options.summarize ? options.summarize(result.data) : result.success ? null : result.error.message;
   const cost = result.success && result.status !== "paused" && options.estimateCost ? options.estimateCost(result.data) : 0;
+  if (result.usage) await recordExecutionUsage(supabase, started.id, result.usage);
   await finishExecution(supabase, started.id, status, summary, error, cost);
   return { executionId: started.id, status, result };
 }

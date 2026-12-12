@@ -2,8 +2,11 @@ import { businessBrainContext } from "./business-brain";
 import { executionFailure, providerFailure, type ExecutionResult } from "./execution";
 import { readAgentPolicy } from "./agent-policy.server";
 import Firecrawl from "@mendable/firecrawl-js";
-import { generateText, Output } from "ai";
+import { generateText } from "ai";
 import { z } from "zod";
+import { normalizeStructuredOutput, STRUCTURED_OUTPUT_RULES } from "./structured-output";
+import { createProviderUsage, recordAiResponse, recordSearchResponse, type ProviderUsage } from "./provider-usage";
+import { orchestrate } from "./orchestrator.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { controlledExecution } from "./execution-control.server";
@@ -78,6 +81,7 @@ function buildQueries(keyword: string): string[] {
 async function sweepKeyword(
   firecrawl: Firecrawl,
   keyword: string,
+  usage: ProviderUsage,
 ): Promise<RawMention[]> {
   const found: RawMention[] = [];
   for (const q of buildQueries(keyword)) {
@@ -87,6 +91,7 @@ async function sweepKeyword(
         (res as { web?: Array<{ url?: string; title?: string; description?: string }> }).web ??
         ((res as { data?: Array<{ url?: string; title?: string; description?: string }> }).data ??
           []);
+      recordSearchResponse(usage, res, web.length);
       for (const r of web) {
         if (!r.url) continue;
         found.push({
@@ -105,7 +110,7 @@ async function sweepKeyword(
   return found;
 }
 
-export async function runSocialSweepForUser(
+async function runSocialSweepForUserRuntime(
   supabase: SupabaseClient,
   userId: string,
   tenant: { organizationId: string; businessId: string },
@@ -130,20 +135,21 @@ export async function runSocialSweepForUser(
 
   return controlledExecution<{ inserted: number; classified: number }>(supabase, userId, business.id, "social", async () => {
   const firecrawl = new Firecrawl({ apiKey: firecrawlKey });
+  const usage = createProviderUsage();
   const raw: RawMention[] = [];
   try {
-    for (const k of keywords) raw.push(...(await sweepKeyword(firecrawl, k.keyword)));
-  } catch (error) { return providerFailure(error, "SEARCH_FAILED"); }
+    for (const k of keywords) raw.push(...(await sweepKeyword(firecrawl, k.keyword, usage)));
+  } catch (error) { return providerFailure(error, "SEARCH_FAILED", usage); }
 
   // Drop URLs we already stored
   const urls = Array.from(new Set(raw.map((r) => r.external_url)));
-  if (!urls.length) return { success: true, status: "no_results", data: { inserted: 0, classified: 0 } };
+  if (!urls.length) return { success: true, status: "no_results", data: { inserted: 0, classified: 0 }, usage };
   const { data: existing, error: existingError } = await supabase
     .from("org_mentions")
     .select("external_url")
     .eq("organization_id", tenant.organizationId).eq("business_id", tenant.businessId)
     .in("external_url", urls);
-  if (existingError) return executionFailure("DATA_FAILED", "Existing mentions could not be checked. Please retry.");
+  if (existingError) return executionFailure("DATA_FAILED", "Existing mentions could not be checked. Please retry.", usage);
   const seen = new Set((existing ?? []).map((x) => x.external_url));
 
   const dedup = raw.filter((r, i, arr) => {
@@ -151,7 +157,7 @@ export async function runSocialSweepForUser(
     return arr.findIndex((x) => x.external_url === r.external_url) === i;
   });
 
-  if (dedup.length === 0) return { success: true, status: "no_results", data: { inserted: 0, classified: 0 } };
+  if (dedup.length === 0) return { success: true, status: "no_results", data: { inserted: 0, classified: 0 }, usage };
 
   // Classify + draft reply in one AI pass
   const gateway = createLovableAiGatewayProvider(aiKey);
@@ -169,27 +175,35 @@ snippet: ${m.snippet}`,
 
   let classified: z.infer<typeof ClassificationSchema>["items"] = [];
   try {
-    const { output } = await generateText({
+    usage.ai.calls++;
+    const response = await generateText({
       model: gateway("google/gemini-2.5-flash"),
       system: `You are Nova, the Head of Social Intelligence. For each mention, classify sentiment/intent/urgency, score how valuable it is for the founder (0-100 combining relevance × intent × urgency), write a one-line summary, and draft a suggested public reply in the founder's voice. Replies must be short (max 60 words), warm, on-brand, and never sound like a bot.
 
 ${businessCtx}`,
       prompt: `Classify the mentions below. Return an item for each with matching external_url.
 
+${STRUCTURED_OUTPUT_RULES}
+Contract: {"items":[{"external_url":"one supplied URL","sentiment":"positive | neutral | negative | angry | excited | confused","intent":"purchase | question | complaint | praise | recommendation_request | comparison | support | spam | other","urgency":0,"score":0,"summary":"string","suggested_reply":"string"}]}
+Every field is required. urgency and score are numbers from 0 to 100. Never create a mention or URL that was not supplied.
+
 ${batchInput}`,
-      output: Output.object({ schema: ClassificationSchema }),
+    });
+    recordAiResponse(usage, response);
+    const output = normalizeStructuredOutput(response.text, ClassificationSchema, {
+      prepare: value => Array.isArray(value) ? { items: value } : value,
     });
     classified = output.items;
     const classifiedUrls = new Set(classified.map(c => c.external_url));
-    if (dedup.slice(0, 30).some(m => !classifiedUrls.has(m.external_url))) return executionFailure("AI_FAILED", "AI analysis was incomplete. No new mentions were saved. Please retry.");
+    if (dedup.slice(0, 30).some(m => !classifiedUrls.has(m.external_url))) return executionFailure("AI_FAILED", "AI analysis was incomplete. No new mentions were saved. Please retry.", usage);
   } catch (err) {
-    return providerFailure(err, "AI_FAILED");
+    return providerFailure(err, "AI_FAILED", usage);
   }
 
   const byUrl = new Map(classified.map((c) => [c.external_url, c]));
 
-  try { if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
-  catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No new mentions were saved."); }
+  try { if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("social")) return { success: true, status: "paused", data: null, usage }; }
+  catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No new mentions were saved.", usage); }
   const rows = dedup.slice(0, 30).map((m) => {
     const c = byUrl.get(m.external_url);
     return {
@@ -212,12 +226,35 @@ ${batchInput}`,
   });
 
   const { error } = await supabase.from("org_mentions").insert(rows);
-  if (error) return executionFailure("DATA_FAILED", "Mentions could not be saved. Please retry.");
+  if (error) return executionFailure("DATA_FAILED", "Mentions could not be saved. Please retry.", usage);
 
   await supabase.rpc("p2_log_agent", { p_business: tenant.businessId, p_agent: "social", p_action: "social_sweep", p_detail: `Swept ${keywords.length} keywords, ingested ${rows.length} new mentions.` });
 
-  return { success: true, status: "success", data: { inserted: rows.length, classified: rows.length } };
+  return { success: true, status: "success", data: { inserted: rows.length, classified: rows.length }, usage };
   });
+}
+
+/** Standalone social sweeps use native run history and persist measured provider usage. */
+export async function runSocialSweepForUser(
+  supabase: SupabaseClient,
+  userId: string,
+  tenant: { organizationId: string; businessId: string },
+): Promise<ExecutionResult<{ inserted: number; classified: number }>> {
+  try {
+    if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("social")) return { success: true, status: "paused", data: null };
+  } catch {
+    return executionFailure("DATA_FAILED", "Agent settings could not be read. Please retry.");
+  }
+  try {
+    const run = await orchestrate(supabase, { ...tenant, trigger: "user" }, "nova", "Standalone social intelligence sweep",
+      () => runSocialSweepForUserRuntime(supabase, userId, tenant),
+      { summarize: d => `Saved ${d.inserted} new classified mentions with draft replies only.` });
+    return run.result ?? (run.status === "paused"
+      ? { success: true, status: "paused", data: null }
+      : executionFailure("DATA_FAILED", "The agent run did not start. No work was performed."));
+  } catch {
+    return executionFailure("DATA_FAILED", "The agent run could not be recorded. No work was started.");
+  }
 }
 
 export async function regenerateReplyForMention(

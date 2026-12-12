@@ -1,5 +1,7 @@
-import { generateText, Output, NoObjectGeneratedError } from "ai";
+import { generateText } from "ai";
 import { z } from "zod";
+import { normalizeStructuredOutput, STRUCTURED_OUTPUT_RULES } from "./structured-output";
+import { createProviderUsage, recordAiResponse } from "./provider-usage";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { activeAssignment } from "./execution";
@@ -10,10 +12,10 @@ import { runScoutWithControl } from "@/lib/scout.server";
 import { businessClock, normalizeSourceUrl, type BriefRunResult } from "./reliability";
 import { claimBrief, commitBrief, releaseBrief } from "./reliability.server";
 import { agentKeys, agentRegistry, keyForRole, outputSchemas } from "./agent-registry";
-import { COST, delegateTask, enqueueIntegration, finishExecution, orchestrate, startExecution } from "./orchestrator.server";
+import { COST, delegateTask, enqueueIntegration, finishExecution, orchestrate, recordExecutionUsage, startExecution } from "./orchestrator.server";
 
-// NOTE: no .min/.max/enum bounds on Output schemas — Gemini rejects or post-hoc
-// fails them. State the limits in the prompt, clamp/normalize in code below.
+// Plain-text JSON is validated by the shared normaliser. Keep transport bounds
+// in the prompt and apply business-rule limits after schema validation below.
 const BriefSchema = z.object({
   summary: z.string().describe("2-3 sentence executive summary of the day"),
   top_opportunity: z.string().describe("The single most important opportunity to act on today"),
@@ -77,7 +79,8 @@ export async function generateBriefForUser(
   } catch (error) { await releaseBrief(supabase, userId, business.id, today, claim.token); throw error; }
   if (avery.status !== "running") { await releaseBrief(supabase, userId, business.id, today, claim.token); throw new Error("Avery is paused. Enable the CEO agent in Settings to generate a brief."); }
   const child = { organizationId: options.organizationId, businessId: business.id, trigger: "agent" as const, parentExecutionId: avery.id };
-  const aiCalls = 1;
+  let aiCalls = 0;
+  const usage = createProviderUsage();
   try {
   const apiKey = process.env['LOVABLE_API_KEY'];
   if (!apiKey) throw new Error("AI is not configured. Ask the app owner to reconnect AI services.");
@@ -155,29 +158,22 @@ Generate today's morning brief. Rules:
 - opportunities[].source_agent MUST be one of: ${activeAgents.map(a => a.id).join(", ")}.
 - opportunities[].source_url must be a supplied source URL for a sourced finding, or null for a proposal without a source. Never invent a URL.
 - tasks[].agent MUST be one of: ${activeAgents.map(a => a.id).join(", ")}.
-- opportunities[].score is an integer 0-100. tasks[].priority is an integer 1-5.`;
+- opportunities[].score is an integer 0-100. tasks[].priority is an integer 1-5.
+
+${STRUCTURED_OUTPUT_RULES}
+Contract: {"summary":"string","top_opportunity":"string","biggest_risk":"string","todays_three":[{"title":"string","detail":"string"}],"revenue_snapshot":{"forecast":"string","confidence":"string","note":"string"},"opportunities":[{"title":"string","summary":"string","source_agent":"enabled agent id","source_url":"supplied URL or null","score":0}],"tasks":[{"title":"string","detail":"string","agent":"enabled agent id","priority":1}]}
+Every field is required.`;
 
   let output: Brief;
-  try {
-    const res = await generateText({
-      model: gateway("google/gemini-2.5-flash"),
-      system: `${SYSTEM_PROMPT}\nEnabled roster: ${activeAgents.map(a => `${a.id}: ${a.name} — ${a.title}`).join("; ")}`,
-      prompt: userPrompt,
-      output: Output.object({ schema: BriefSchema }),
-    });
-    output = res.output;
-  } catch (err) {
-    if (NoObjectGeneratedError.isInstance(err) && err.text) {
-      // Fallback: strip fences and parse the raw text the model produced.
-      const cleaned = err.text.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
-      const start = cleaned.search(/[\{\[]/);
-      const end = cleaned.lastIndexOf("}");
-      const slice = start !== -1 && end !== -1 ? cleaned.slice(start, end + 1) : cleaned;
-      output = BriefSchema.parse(JSON.parse(slice));
-    } else {
-      throw err;
-    }
-  }
+  aiCalls = 1;
+  usage.ai.calls = 1;
+  const response = await generateText({
+    model: gateway("google/gemini-2.5-flash"),
+    system: `${SYSTEM_PROMPT}\nEnabled roster: ${activeAgents.map(a => `${a.id}: ${a.name} — ${a.title}`).join("; ")}`,
+    prompt: userPrompt,
+  });
+  recordAiResponse(usage, response);
+  output = normalizeStructuredOutput(response.text, BriefSchema);
 
   // Re-read settings after AI work: pausing during a run prevents new assignments.
   const finalPolicy = await readAgentPolicy(supabase, options.organizationId, options.businessId);
@@ -205,6 +201,7 @@ Generate today's morning brief. Rules:
     ].slice(0, 6);
   }
   const briefId = await commitBrief(supabase, userId, business.id, today, claim.token, output);
+  await recordExecutionUsage(supabase, avery.id, usage);
   await finishExecution(supabase, avery.id, "success", `Brief ready: ${output.todays_three.length} priorities, ${output.tasks.length} tasks`, null, COST.aiCall * aiCalls, briefId);
   // Explicit delegation of generated tasks to their receiving agent; paused receivers are rejected by the database.
   const { data: generated } = await supabase.from("org_tasks").select("id,title,agent").eq("organization_id", options.organizationId).eq("business_id", business.id).eq("brief_id", briefId).not("generated_key", "is", null);
@@ -216,6 +213,7 @@ Generate today's morning brief. Rules:
   return { status: "ready", briefId, executionId: avery.id };
   } catch (error) {
     await releaseBrief(supabase, userId, business.id, today, claim.token);
+    if (usage.ai.calls > 0) await recordExecutionUsage(supabase, avery.id, usage);
     await finishExecution(supabase, avery.id, "failed", error instanceof Error ? error.message.slice(0, 200) : null, "BRIEF_FAILED", COST.aiCall * aiCalls);
     if (error instanceof Error && /^(AI is not configured|Avery|Live search|Add your business|The brief could not)/.test(error.message)) throw error;
     throw new Error("Brief generation failed. No partial brief was saved. Please retry.");
