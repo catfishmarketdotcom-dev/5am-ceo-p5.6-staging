@@ -5,7 +5,13 @@ import Firecrawl from "@mendable/firecrawl-js";
 import { generateText } from "ai";
 import { z } from "zod";
 import { normalizeStructuredOutput, STRUCTURED_OUTPUT_RULES } from "./structured-output";
-import { createProviderUsage, recordAiResponse, recordSearchResponse } from "./provider-usage";
+import {
+  createProviderUsage,
+  recordAiResponse,
+  recordSearchAttempt,
+  recordSearchResponse,
+  searchResponseItems,
+} from "./provider-usage";
 import { orchestrate } from "./orchestrator.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
@@ -97,16 +103,12 @@ export async function runScout(
   const findings: ScoutFinding[] = [];
   for (const q of queries) {
     try {
+      recordSearchAttempt(usage);
       const res = await firecrawl.search(q, {
         limit: 4,
         tbs: "qdr:w",
       });
-      const web =
-        (res as { web?: Array<{ url?: string; title?: string; description?: string }> })
-          .web ??
-        ((res as { data?: Array<{ url?: string; title?: string; description?: string }> })
-          .data ??
-          []);
+      const web = searchResponseItems(res);
       recordSearchResponse(usage, res, web.length);
       for (const r of web) {
         if (!r.url || !r.title) continue;
@@ -219,14 +221,55 @@ async function runScoutForUserRuntime(
   const result = await runScoutWithControl(supabase, userId, business);
   if (!result.success || result.status === "paused") return result;
   const { opportunities } = result.data;
-  if (opportunities.length === 0) return { success: true, status: "no_results", data: { inserted: 0 }, ...(result.execution ? { execution: result.execution } : {}), ...(result.usage ? { usage: result.usage } : {}) };
-  try { if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("scout")) return { success: true, status: "paused", data: null, ...(result.usage ? { usage: result.usage } : {}) }; }
-  catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No new results were saved."); }
+  if (opportunities.length === 0)
+    return {
+      success: true,
+      status: "no_results",
+      data: { inserted: 0 },
+      ...(result.execution ? { execution: result.execution } : {}),
+      ...(result.usage ? { usage: result.usage } : {}),
+    };
+  try {
+    if (
+      (await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has(
+        "scout",
+      )
+    )
+      return {
+        success: true,
+        status: "paused",
+        data: null,
+        ...(result.usage ? { usage: result.usage } : {}),
+      };
+  } catch {
+    return executionFailure(
+      "DATA_FAILED",
+      "Agent settings could not be read. No new results were saved.",
+      result.usage,
+    );
+  }
 
-  if (!business?.id) return executionFailure("DATA_FAILED", "Business settings could not be read. Please retry.");
+  if (!business?.id)
+    return executionFailure(
+      "DATA_FAILED",
+      "Business settings could not be read. Please retry.",
+      result.usage,
+    );
   let saved;
-  try { saved = await saveOpportunities(supabase, userId, business.id, opportunities.map(o => ({ ...o, source_agent: "scout" }))); }
-  catch { return executionFailure("DATA_FAILED", "Opportunities could not be saved. Please retry."); }
+  try {
+    saved = await saveOpportunities(
+      supabase,
+      userId,
+      business.id,
+      opportunities.map((o) => ({ ...o, source_agent: "scout" })),
+    );
+  } catch {
+    return executionFailure(
+      "DATA_FAILED",
+      "Opportunities could not be saved. Please retry.",
+      result.usage,
+    );
+  }
 
   await supabase.rpc("p2_log_agent", { p_business: business.id, p_agent: "scout", p_action: "scout_swept", p_detail: `Saved ${saved.inserted} new findings and refreshed ${saved.updated} existing findings from live web signals.` });
 

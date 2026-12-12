@@ -88,3 +88,10 @@ P5.6 remains NOT ACCEPTED. Fresh final backup and all live acceptance gates prec
 - [x] Stage 2 (migration 0018) installed and validated in staging — report docs/phase5.6-staging-stage2-migration0018-report.md
 - [ ] Optional: committed rollback/reapply of 0018 (waits on owner changing the breaking-migration permission)
 - [ ] Stage 3 — transferred under conditional authorisation (Groups A–D, F1, phase0 mock); awaits owner review and acceptance. Business Discovery and Stage 4 not authorised.
+
+## Stage 3.1 — Targeted runtime corrections (staging only)
+- [x] Verify exact starting checkpoint, protected files and read-only database baseline
+- [x] Preserve post-provider and validation-failure usage; expose persistence diagnostics; count search attempts separately
+- [x] Add and run deterministic regressions (123 passed; integration tests excluded under no-write boundary)
+- [x] Run typecheck/build/lint and integrity checks; record evidence and limitations in the Stage 3.1 report
+- [ ] Stage 3.1 owner review/acceptance — corrections verified locally; configured lint remains unclean; no later stage authorised

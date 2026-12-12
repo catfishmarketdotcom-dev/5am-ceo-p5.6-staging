@@ -24,3 +24,6 @@
 - Commit inbound side effects and their idempotent response in one database transaction; a lease around separate HTTP writes cannot guarantee crash-safe deduplication.
 - Hold-stage automation SQL may run outside loopback only in the owner-approved isolated staging backend, never production, because staging approval was explicit and production isolation is the boundary.
 - Staging harnesses run only as manual scripts with exact backend checks, restricted network targets, synthetic fixture scopes and finally-block fencing; never expose them as app endpoints or invoke a sender, because test privileges must not become operational authority.
+
+- Preserve provider usage in post-provider failure conversions; expose usage-persistence diagnostics independently of execution status, because accounting failures must not mask business outcomes.
+- Count search attempts before client invocation and responses only after envelope validation; keep attempt diagnostics out of the installed usage RPC allowlist, because migration 0018 rejects additive fields.

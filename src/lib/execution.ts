@@ -4,10 +4,26 @@ import { StructuredOutputError } from "./structured-output";
 
 export type ExecutionCode = "MISSING_CONFIG" | "SEARCH_FAILED" | "AI_FAILED" | "AI_OUTPUT_INVALID" | "RATE_LIMITED" | "DATA_FAILED";
 export type ExecutionTiming = { nextAllowedAt: string; lastStartedAt: string; serverNow: string };
-export type ExecutionResult<T> =
+export type UsagePersistence =
+  | { status: "not_attempted" }
+  | { status: "persisted" }
+  | { status: "failed"; code: "USAGE_PERSISTENCE_FAILED" };
+export type ExecutionResult<T> = (
   | { success: true; status: "success" | "no_results"; data: T; execution?: ExecutionTiming; usage?: ProviderUsage }
   | { success: true; status: "paused"; data: null; usage?: ProviderUsage }
-  | { success: false; error: { code: ExecutionCode; message: string; retryAfterSeconds?: number; nextAllowedAt?: string; lastStartedAt?: string; serverNow?: string }; usage?: ProviderUsage };
+  | {
+      success: false;
+      error: {
+        code: ExecutionCode;
+        message: string;
+        retryAfterSeconds?: number;
+        nextAllowedAt?: string;
+        lastStartedAt?: string;
+        serverNow?: string;
+      };
+      usage?: ProviderUsage;
+    }
+) & { diagnostics?: { usagePersistence: UsagePersistence } };
 
 export function executionFailure(code: ExecutionCode, message: string, usage?: ProviderUsage): ExecutionResult<never> {
   return { success: false, error: { code, message }, ...(usage ? { usage } : {}) };

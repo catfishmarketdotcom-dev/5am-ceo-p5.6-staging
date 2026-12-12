@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ZodTypeAny } from "zod";
 import type { AgentKey, ExecutionStatus, Trigger } from "./agent-registry";
 import { statusForResult } from "./agent-registry";
-import { executionFailure, type ExecutionResult } from "./execution";
+import { executionFailure, type ExecutionResult, type UsagePersistence } from "./execution";
+import { persistedProviderUsage } from "./provider-usage";
 
 export type ExecutionContext = { organizationId: string; businessId: string; trigger: Trigger; parentExecutionId?: string; retryOf?: string; idempotencyKey?: string };
 type Started = { id: string; replay: boolean; status: ExecutionStatus; error_code?: string | null };
@@ -30,12 +31,42 @@ export async function finishExecution(supabase: SupabaseClient, id: string, stat
 }
 
 /** Stores only the fixed, privacy-safe usage contract accepted by the database. */
-export async function recordExecutionUsage(supabase: SupabaseClient, id: string, usage: NonNullable<ExecutionResult<unknown>["usage"]>) {
-  const { error } = await supabase.rpc("p4_record_execution_usage", { p_id: id, p_usage: usage });
-  if (error) console.error("Agent usage could not be recorded.");
+export async function recordExecutionUsage(
+  supabase: SupabaseClient,
+  id: string,
+  usage: NonNullable<ExecutionResult<unknown>["usage"]>,
+): Promise<UsagePersistence> {
+  let outcome: UsagePersistence;
+  try {
+    const { error } = await supabase.rpc("p4_record_execution_usage", {
+      p_id: id,
+      p_usage: persistedProviderUsage(usage),
+    });
+    outcome = error
+      ? { status: "failed", code: "USAGE_PERSISTENCE_FAILED" }
+      : { status: "persisted" };
+  } catch {
+    outcome = { status: "failed", code: "USAGE_PERSISTENCE_FAILED" };
+  }
+  // Fixed diagnostic fields only: never log provider errors, payloads or credentials.
+  const diagnostic = {
+    event: "agent.usage.persistence",
+    executionId: id,
+    ...outcome,
+    searchAttempts: usage.search.attempts ?? null,
+    successfulSearchResponses: usage.search.requests,
+  };
+  if (outcome.status === "failed") console.error(diagnostic);
+  else console.info(diagnostic);
+  return outcome;
 }
 
-export type Orchestrated<T> = { executionId: string; status: ExecutionStatus; result: ExecutionResult<T> | null };
+export type Orchestrated<T> = {
+  executionId: string;
+  status: ExecutionStatus;
+  result: ExecutionResult<T> | null;
+  usagePersistence?: UsagePersistence;
+};
 
 /**
  * Native execution path for any registered agent. Scope, role, pause, loop and runtime-availability checks run in the
@@ -48,17 +79,32 @@ export async function orchestrate<T>(supabase: SupabaseClient, ctx: ExecutionCon
   // App-level policy is checked too; a pause seen at either layer wins and no runtime work happens.
   if (options.paused) { await finishExecution(supabase, started.id, "paused", null, null); return { executionId: started.id, status: "paused", result: null }; }
   let result: ExecutionResult<T>;
-  try { result = await runtime(started.id); }
-  catch { result = executionFailure("DATA_FAILED", "Agent run failed."); }
-  if (result.success && result.status !== "paused" && options.schema && !options.schema.safeParse(result.data).success) {
-    result = executionFailure("DATA_FAILED", "Agent output did not match its contract and was discarded.");
+  try {
+    result = await runtime(started.id);
+  } catch {
+    result = executionFailure("DATA_FAILED", "Agent run failed.");
+  }
+  if (
+    result.success &&
+    result.status !== "paused" &&
+    options.schema &&
+    !options.schema.safeParse(result.data).success
+  ) {
+    result = executionFailure(
+      "DATA_FAILED",
+      "Agent output did not match its contract and was discarded.",
+      result.usage,
+    );
   }
   const { status, error } = statusForResult(result);
   const summary = result.success && result.status !== "paused" && options.summarize ? options.summarize(result.data) : result.success ? null : result.error.message;
   const cost = result.success && result.status !== "paused" && options.estimateCost ? options.estimateCost(result.data) : 0;
-  if (result.usage) await recordExecutionUsage(supabase, started.id, result.usage);
+  const usagePersistence: UsagePersistence = result.usage
+    ? await recordExecutionUsage(supabase, started.id, result.usage)
+    : { status: "not_attempted" };
+  result = { ...result, diagnostics: { ...result.diagnostics, usagePersistence } };
   await finishExecution(supabase, started.id, status, summary, error, cost);
-  return { executionId: started.id, status, result };
+  return { executionId: started.id, status, result, usagePersistence };
 }
 
 /** Explicit delegation; the database rejects paused receivers, loops and agents without delegate permission. */

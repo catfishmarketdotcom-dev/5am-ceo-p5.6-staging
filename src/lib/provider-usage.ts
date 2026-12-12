@@ -9,6 +9,8 @@ export type ProviderUsage = {
     cost_status: CostStatus;
   };
   search: {
+    /** In-memory diagnostics only; 0018 accepts the legacy fields below. */
+    attempts?: number;
     requests: number;
     results: number;
     credits: number | null;
@@ -19,7 +21,7 @@ export type ProviderUsage = {
 export function createProviderUsage(): ProviderUsage {
   return {
     ai: { calls: 0, input_tokens: null, output_tokens: null, cost_credits: null, cost_status: "unknown" },
-    search: { requests: 0, results: 0, credits: null, cost_status: "unknown" },
+    search: { attempts: 0, requests: 0, results: 0, credits: null, cost_status: "unknown" },
   };
 }
 
@@ -27,7 +29,12 @@ function nonNegativeNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-/** The installed search client exposes credits only when the provider supplies them. */
+/** Count once immediately before each actual client request, including failed requests. */
+export function recordSearchAttempt(usage: ProviderUsage): void {
+  usage.search.attempts = (usage.search.attempts ?? 0) + 1;
+}
+
+/** Only valid successful responses count; requests retains its legacy success metric. */
 export function recordSearchResponse(usage: ProviderUsage, response: unknown, resultCount: number): void {
   usage.search.requests++;
   usage.search.results += Math.max(0, resultCount);
@@ -36,6 +43,38 @@ export function recordSearchResponse(usage: ProviderUsage, response: unknown, re
     usage.search.credits = (usage.search.credits ?? 0) + reported;
     usage.search.cost_status = "provider_reported";
   }
+}
+
+/** Reject failed/malformed envelopes instead of counting them as empty successful searches. */
+export function searchResponseItems(
+  response: unknown,
+): Array<{ url?: string; title?: string; description?: string }> {
+  if (
+    !response ||
+    typeof response !== "object" ||
+    ("success" in response && response.success === false)
+  ) {
+    throw new Error("Search response was unsuccessful.");
+  }
+  const items = "web" in response ? response.web : "data" in response ? response.data : null;
+  if (
+    !Array.isArray(items) ||
+    items.some(
+      (item) =>
+        !item ||
+        typeof item !== "object" ||
+        ["url", "title", "description"].some((key) => key in item && typeof item[key] !== "string"),
+    )
+  ) {
+    throw new Error("Search response did not match its contract.");
+  }
+  return items;
+}
+
+/** Explicitly project the installed 0018 allowlist; diagnostics must not break usage writes. */
+export function persistedProviderUsage(usage: ProviderUsage): ProviderUsage {
+  const { requests, results, credits, cost_status } = usage.search;
+  return { ai: { ...usage.ai }, search: { requests, results, credits, cost_status } };
 }
 
 /** Token counts are measured; monetary cost remains unknown unless explicitly supplied. */

@@ -5,7 +5,14 @@ import Firecrawl from "@mendable/firecrawl-js";
 import { generateText } from "ai";
 import { z } from "zod";
 import { normalizeStructuredOutput, STRUCTURED_OUTPUT_RULES } from "./structured-output";
-import { createProviderUsage, recordAiResponse, recordSearchResponse, type ProviderUsage } from "./provider-usage";
+import {
+  createProviderUsage,
+  recordAiResponse,
+  recordSearchAttempt,
+  recordSearchResponse,
+  searchResponseItems,
+  type ProviderUsage,
+} from "./provider-usage";
 import { orchestrate } from "./orchestrator.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
@@ -86,11 +93,9 @@ async function sweepKeyword(
   const found: RawMention[] = [];
   for (const q of buildQueries(keyword)) {
     try {
+      recordSearchAttempt(usage);
       const res = await firecrawl.search(q, { limit: 5, tbs: "qdr:w" });
-      const web =
-        (res as { web?: Array<{ url?: string; title?: string; description?: string }> }).web ??
-        ((res as { data?: Array<{ url?: string; title?: string; description?: string }> }).data ??
-          []);
+      const web = searchResponseItems(res);
       recordSearchResponse(usage, res, web.length);
       for (const r of web) {
         if (!r.url) continue;
