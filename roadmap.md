@@ -112,3 +112,12 @@ P5.6 remains NOT ACCEPTED. Fresh final backup and all live acceptance gates prec
 - [ ] Owner approval of B1 harness scope/actual sequence, B2 transactional checks, and B3 fixtures/isolation/cleanup — signed-in integration BLOCKED; no execution authorised
 
 P5.6 NOT ACCEPTED. Production cutover HOLD. Business Discovery and Stage 4 deferred.
+
+## Stage 3.2 B1 — Isolated in-memory runtime harness
+- [x] Verify exact Phase A checkpoint, staging metadata, protected hashes and Stage 3.1 runtime bytes without hosted data access
+- [x] Create kernel/JS network-denied runner, strict in-memory ports, provider mocks and resource ceilings
+- [x] Run B1 41/0 and approved deterministic suite 123/0; expected-negative network/budget probes exit 1
+- [x] Document PARTIAL: AI projection, finish persistence and late-success inconsistencies reproduced without runtime fixes
+- [ ] Owner review of B1 evidence/findings — no fixes, B2/B3, Business Discovery or Stage 4 authorised
+
+P5.6 NOT ACCEPTED. Production cutover HOLD.
