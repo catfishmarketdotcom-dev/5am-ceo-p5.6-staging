@@ -104,3 +104,11 @@ P5.6 remains NOT ACCEPTED. Fresh final backup and all live acceptance gates prec
 - [x] Diagnose full-lint timeout as generated `.oj-cache` traversal; complete source audit with command-line-only cache exclusion
 - [x] Record PASS WITH LIMITATIONS in docs/phase5.6-staging-stage3.1-lint-remediation-report.md
 - [ ] Owner review — 233 inherited reviewed-file formatting findings and repository-wide lint/tooling debt remain; no later stage authorised
+
+## Stage 3.2 Phase A — Read-only runtime readiness
+- [x] Verify exact Stage 3.1 checkpoint, 16 protected hashes, staging identity and live database baseline
+- [x] Trace actual native paths, permissions, accounting, side effects and cleanup dependencies without execution
+- [x] Produce readiness report and gated synthetic/provider-free test plan — docs/phase5.6-staging-stage3.2-readiness-report.md
+- [ ] Owner approval of B1 harness scope/actual sequence, B2 transactional checks, and B3 fixtures/isolation/cleanup — signed-in integration BLOCKED; no execution authorised
+
+P5.6 NOT ACCEPTED. Production cutover HOLD. Business Discovery and Stage 4 deferred.
