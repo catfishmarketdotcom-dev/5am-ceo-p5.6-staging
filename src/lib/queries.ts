@@ -3,6 +3,7 @@ import { getOrchestrationData } from "./orchestrator.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { getExecutionState } from "./execution-control.functions";
 import { getOrganizationContext, getOrganizationData } from "./organizations.functions";
+import { getDiscoveryState } from "./discovery.functions";
 import { currentTenant, tenantKey } from "./organization-context";
 
 export const organizationContextQuery = () => queryOptions({ queryKey: ["organization_context"], queryFn: () => getOrganizationContext(), staleTime: 0 });
@@ -34,3 +35,4 @@ export const mentionsQuery = (status?: string) => queryOptions({ queryKey: ["men
 export const monitorKeywordsQuery = () => queryOptions({ queryKey: ["monitor_keywords", ...tenantKey()], queryFn: async () => (await getOrganizationData({ data: currentTenant() })).keywords });
 export const knowledgeQuery = () => queryOptions({ queryKey: ["business_knowledge", ...tenantKey()], queryFn: async () => (await getOrganizationData({ data: currentTenant() })).knowledge });
 export const orchestrationQuery = () => queryOptions({ queryKey: ["orchestration", ...tenantKey()], queryFn: () => getOrchestrationData({ data: currentTenant() }), staleTime: 0 });
+export const discoveryQuery = () => queryOptions({ queryKey: ["discovery", ...tenantKey()], queryFn: () => getDiscoveryState({ data: currentTenant() }), staleTime: 0 });

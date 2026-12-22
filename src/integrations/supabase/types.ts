@@ -2597,6 +2597,261 @@ export type Database = {
           },
         ]
       }
+      org_discovery_findings: {
+        Row: {
+          applied_value: string | null
+          business_id: string
+          confidence: number
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          evidence_snippet: string
+          field_key: string
+          id: string
+          organization_id: string
+          previous_value: string | null
+          replaced_existing: boolean | null
+          run_id: string
+          source_url: string
+          status: string
+          suggested_value: string
+          validation_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_value?: string | null
+          business_id: string
+          confidence: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          evidence_snippet: string
+          field_key: string
+          id?: string
+          organization_id: string
+          previous_value?: string | null
+          replaced_existing?: boolean | null
+          run_id: string
+          source_url: string
+          status?: string
+          suggested_value: string
+          validation_status: string
+        }
+        Update: {
+          applied_value?: string | null
+          business_id?: string
+          confidence?: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          evidence_snippet?: string
+          field_key?: string
+          id?: string
+          organization_id?: string
+          previous_value?: string | null
+          replaced_existing?: boolean | null
+          run_id?: string
+          source_url?: string
+          status?: string
+          suggested_value?: string
+          validation_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_discovery_findings_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_discovery_findings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_discovery_findings_run"
+            columns: ["run_id", "organization_id", "business_id"]
+            isOneToOne: false
+            referencedRelation: "org_discovery_runs"
+            referencedColumns: ["id", "organization_id", "business_id"]
+          },
+        ]
+      }
+      org_discovery_reviews: {
+        Row: {
+          action: string
+          applied_value: string | null
+          business_id: string
+          created_at: string
+          evidence_snippet: string
+          field_key: string
+          finding_id: string
+          id: string
+          note: string | null
+          organization_id: string
+          previous_value: string | null
+          replaced_existing: boolean
+          reviewer_id: string
+          run_id: string
+          source_url: string
+          suggested_value: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          applied_value?: string | null
+          business_id: string
+          created_at?: string
+          evidence_snippet: string
+          field_key: string
+          finding_id: string
+          id?: string
+          note?: string | null
+          organization_id: string
+          previous_value?: string | null
+          replaced_existing?: boolean
+          reviewer_id: string
+          run_id: string
+          source_url: string
+          suggested_value: string
+        }
+        Update: {
+          action?: string
+          applied_value?: string | null
+          business_id?: string
+          created_at?: string
+          evidence_snippet?: string
+          field_key?: string
+          finding_id?: string
+          id?: string
+          note?: string | null
+          organization_id?: string
+          previous_value?: string | null
+          replaced_existing?: boolean
+          reviewer_id?: string
+          run_id?: string
+          source_url?: string
+          suggested_value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_discovery_reviews_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_discovery_reviews_finding_id_fkey"
+            columns: ["finding_id"]
+            isOneToOne: false
+            referencedRelation: "org_discovery_findings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_discovery_reviews_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_discovery_reviews_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "org_discovery_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      org_discovery_runs: {
+        Row: {
+          business_id: string
+          created_at: string
+          discarded_count: number
+          error_code: string | null
+          error_message: string | null
+          findings_count: number
+          finished_at: string | null
+          id: string
+          lease_expires_at: string
+          normalized_origin: string
+          organization_id: string
+          pages: NonNullable<Json>
+          provider_mode: string
+          stage: string
+          started_at: string
+          status: string
+          updated_at: string
+          usage: NonNullable<Json>
+          user_id: string
+          website_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_id: string
+          created_at?: string
+          discarded_count?: number
+          error_code?: string | null
+          error_message?: string | null
+          findings_count?: number
+          finished_at?: string | null
+          id?: string
+          lease_expires_at: string
+          normalized_origin: string
+          organization_id: string
+          pages?: NonNullable<Json>
+          provider_mode: string
+          stage?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          usage?: NonNullable<Json>
+          user_id: string
+          website_url: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          discarded_count?: number
+          error_code?: string | null
+          error_message?: string | null
+          findings_count?: number
+          finished_at?: string | null
+          id?: string
+          lease_expires_at?: string
+          normalized_origin?: string
+          organization_id?: string
+          pages?: NonNullable<Json>
+          provider_mode?: string
+          stage?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          usage?: NonNullable<Json>
+          user_id?: string
+          website_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_discovery_runs_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_discovery_runs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_mentions: {
         Row: {
           author: string | null
@@ -3332,6 +3587,44 @@ export type Database = {
       }
     }
     Functions: {
+      d1_decide_finding: {
+        Args: {
+          p_action: string
+          p_confirm_replace: boolean
+          p_finding: string
+          p_note: string
+          p_value: string
+        }
+        Returns: Json
+      }
+      d1_field_max: { Args: { p_field: string }; Returns: number }
+      d1_finish_discovery: {
+        Args: {
+          p_discarded: number
+          p_error_code: string
+          p_error_message: string
+          p_findings: Json
+          p_pages: Json
+          p_run: string
+          p_status: string
+          p_usage: Json
+        }
+        Returns: Json
+      }
+      d1_progress_discovery: {
+        Args: { p_pages: Json; p_run: string; p_stage: string }
+        Returns: boolean
+      }
+      d1_start_discovery: {
+        Args: {
+          p_business: string
+          p_mode: string
+          p_org: string
+          p_origin: string
+          p_url: string
+        }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

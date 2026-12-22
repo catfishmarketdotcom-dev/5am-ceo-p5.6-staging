@@ -9,6 +9,7 @@ import { pageMeta } from "@/lib/page-meta";
 import { businessQuery, knowledgeQuery } from "@/lib/queries";
 import { canOperate, currentRole } from "@/lib/organization-context";
 import { deleteOrganizationRecord, saveOrganizationRecord } from "@/lib/organization-records";
+import { BusinessDiscovery } from "@/components/business-discovery";
 
 export const Route = createFileRoute("/_authenticated/dashboard/brain")({
   head: () => pageMeta("Business Brain — 5AM CEO", "The operating context your executive agents use for the active business."),
@@ -32,7 +33,8 @@ function BrainPage() {
   if (!business) return <p>Choose a business first.</p>;
   return <div className="mx-auto max-w-4xl space-y-10">
     <header className="border-b border-border pb-6"><p className="flex items-center gap-2 text-xs uppercase tracking-wider text-gold"><Brain className="h-4 w-4" />Business Brain</p><h1 className="mt-2 font-display text-4xl">{business.name}</h1><p className="mt-2 text-sm text-muted-foreground">Every agent reads only this business's brain when working on it.</p></header>
-    <BrainForm key={business.id} business={business} />
+    <BusinessDiscovery key={`discovery:${business.id}`} />
+    <BrainForm key={`${business.id}:${business.updated_at}`} business={business} />
     <Knowledge />
   </div>;
 }
