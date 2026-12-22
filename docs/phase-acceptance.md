@@ -13,6 +13,7 @@ Every phase must close with an evidence-backed report in this repository. A comp
 | P4 — Native agent orchestration | [P4 report](phase4-report.md) | CONDITIONAL | Live AI brief via orchestrator, lower-role live denial, retention schedule |
 | P5 — Central n8n automation | [P5 report](phase5-report.md) | CONDITIONAL — inbound auth/isolation, outbox durability and backoff verified | Connect n8n; live Morning Brief delivery and n8n-originated callback |
 | P6–P7 | Not yet reported | NOT ASSESSED | Each phase requires its own report and acceptance decision |
+| Fuur Website Discovery D1–D3 (separate staging workstream) | [readiness report](fuur-website-discovery-readiness-report.md) | ACCEPTED — mocked staging scope, real authenticated review/RLS/persistence verified | D4 remains unauthorised; fresh Gemini/provider/safety verification required before any real crawl |
 
 Update this register when a phase closes or its acceptance changes. Do not mark unstarted phases accepted or infer project-wide completion from one phase's results.
 

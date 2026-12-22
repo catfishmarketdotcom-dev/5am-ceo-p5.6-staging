@@ -136,7 +136,7 @@ P5.6 NOT ACCEPTED. Production cutover HOLD.
 - [x] D3: synthetic Fuur tenant and Business Brain review section.
 - [x] Finish D1 permission/concurrency hardening and rerun staging verification.
 - [x] Exercise the full review workflow in the running staging app with synthetic fixtures.
-- [ ] Record evidence, exact changes and D4 readiness procedure; commit D1–D3.
+- [x] Record evidence, exact changes and D4 readiness procedure; commit D1–D3.
 - [ ] D4: verify supported Gemini model and Gateway compatibility, then choose model — waits on D4 approval.
 - [ ] D4: real Fuur.ai crawl — waits on separate owner approval; not authorised.
 
