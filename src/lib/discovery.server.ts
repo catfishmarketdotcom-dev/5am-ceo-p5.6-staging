@@ -139,24 +139,25 @@ export async function runDiscovery(
     if (usage.ai.calls >= DISCOVERY_LIMITS.maxAiCalls) throw new DiscoveryFailure("USAGE_LIMIT");
     usage.ai.calls++;
     let response: Awaited<ReturnType<DiscoveryPorts["extract"]>>;
-    try {
-      response = await ports.extract({
-        system: SYSTEM,
-        maxOutputTokens: DISCOVERY_LIMITS.maxOutputTokens,
-        prompt: `${STRUCTURED_OUTPUT_RULES}
+    const prompt = `${STRUCTURED_OUTPUT_RULES}
 Contract: {"findings":[{"field":"one of: ${discoveryFields.map((f) => f.key).join(" | ")}","value":"string","evidence":"exact quote from the page","source_url":"the url attribute of the page the quote is on","confidence":0.0}]}
 Field meanings: ${discoveryFields.map((f) => `${f.key} = ${f.label} (max ${f.max} characters)`).join("; ")}.
 confidence is a number from 0 to 1. Return {"findings":[]} when the pages state nothing usable.
 
-${read.map((p) => `<page url="${p.url}">\n${p.markdown}\n</page>`).join("\n\n")}`,
-      });
+${read.map((p) => `<page url="${p.url}">\n${p.markdown}\n</page>`).join("\n\n")}`;
+    if (prompt.length + SYSTEM.length > DISCOVERY_LIMITS.maxPromptChars) { usage.ai.calls--; throw new DiscoveryFailure("USAGE_LIMIT"); }
+    try {
+      response = await ports.extract({ system: SYSTEM, prompt, maxOutputTokens: DISCOVERY_LIMITS.maxOutputTokens });
     } catch { throw new DiscoveryFailure("AI_FAILED"); }
-    if (typeof response.inputTokens === "number" && response.inputTokens >= 0) usage.ai.input_tokens = response.inputTokens;
-    if (typeof response.outputTokens === "number" && response.outputTokens >= 0) usage.ai.output_tokens = response.outputTokens;
+    if (typeof response.inputTokens === "number" && Number.isFinite(response.inputTokens) && response.inputTokens >= 0) usage.ai.input_tokens = response.inputTokens;
+    if (typeof response.outputTokens === "number" && Number.isFinite(response.outputTokens) && response.outputTokens >= 0) usage.ai.output_tokens = response.outputTokens;
     if (ports.pricing && usage.ai.input_tokens !== null && usage.ai.output_tokens !== null) {
       usage.ai.cost_credits = Number((usage.ai.input_tokens * ports.pricing.input + usage.ai.output_tokens * ports.pricing.output).toFixed(6));
       usage.ai.cost_status = "estimated";
     }
+
+    if ((usage.ai.input_tokens !== null && usage.ai.input_tokens > DISCOVERY_LIMITS.maxInputTokens)
+      || (usage.ai.output_tokens !== null && usage.ai.output_tokens > DISCOVERY_LIMITS.maxOutputTokens)) throw new DiscoveryFailure("USAGE_LIMIT");
 
     let extracted: z.infer<typeof ExtractionSchema>;
     try { extracted = normalizeStructuredOutput(response.text, ExtractionSchema); }
@@ -172,7 +173,11 @@ ${read.map((p) => `<page url="${p.url}">\n${p.markdown}\n</page>`).join("\n\n")}
     const code: DiscoveryCode = error instanceof DiscoveryFailure ? error.code : "UNEXPECTED";
     if (!(error instanceof DiscoveryFailure)) console.error("Discovery stopped unexpectedly.");
     // The failure and the usage measured so far are recorded together; the original reason is what the user sees.
-    const problem = await finish("failed", [], 0, code);
-    return problem?.status === "failed" && problem.code === "LATE_RESULT_DISCARDED" ? problem : failure(code, runId);
+    let problem: DiscoveryResult | null;
+    try { problem = await finish("failed", [], 0, code); } catch { problem = failure("DATA_FAILED", runId); }
+    if (problem?.status === "failed" && problem.code === "LATE_RESULT_DISCARDED") return problem;
+    const result = failure(code, runId);
+    if (result.status !== "failed") return result;
+    return { ...result, accounting: problem ? "not_saved" : "saved", message: problem ? `${result.message} Usage could not be saved; check the run before trying again.` : result.message };
   }
 }

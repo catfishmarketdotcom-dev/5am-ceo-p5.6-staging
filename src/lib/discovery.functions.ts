@@ -24,7 +24,11 @@ export const getDiscoveryState = createServerFn({ method: "GET" }).middleware([r
   const current = Object.fromEntries(discoveryFieldKeys.map((k) => [k, typeof business[k] === "string" ? String(business[k]).trim() : ""]));
   return {
     mode, current,
-    runs: (runs.data ?? []).map((r) => ({ ...r, pages: z.array(z.object({ kind: z.string(), url: z.string(), status: z.string() })).catch([]).parse(r.pages), usage: JSON.stringify(r.usage) })),
+    runs: (runs.data ?? []).map((r) => ({ ...r, pages: z.array(z.object({ kind: z.string(), url: z.string(), status: z.string() })).catch([]).parse(r.pages), usage: z.object({
+      mode: z.string().optional(),
+      scrape: z.object({ attempts: z.number().nullable().optional(), pages: z.number().nullable().optional(), credits: z.number().nullable().optional(), cost_status: z.string().optional() }).optional(),
+      ai: z.object({ model: z.string().optional(), calls: z.number().nullable().optional(), input_tokens: z.number().nullable().optional(), output_tokens: z.number().nullable().optional(), cost_credits: z.number().nullable().optional(), cost_status: z.string().optional() }).optional(),
+    }).catch({}).parse(r.usage) })),
     findings: (findings.data ?? []).map((f) => ({ ...f, confidence: Number(f.confidence) })),
     reviews: reviews.data ?? [],
   };
@@ -36,12 +40,11 @@ export const startDiscovery = createServerFn({ method: "POST" }).middleware([req
     const { requireOrganization } = await import("./organizations.server");
     const scope = await requireOrganization(context.supabase, context.userId, data, "operate");
     if (!scope.business) throw new Error("Select a business first.");
-    const { discoveryMode, fixtureDiscoveryPorts, liveDiscoveryPorts } = await import("./discovery-providers.server");
+    const { discoveryMode, fixtureDiscoveryPorts } = await import("./discovery-providers.server");
     const mode = discoveryMode();
     // Fail closed: real websites are read only when this environment has been explicitly switched to live.
     if (mode === "off") return { status: "failed", code: "NOT_ENABLED", message: discoveryMessages.NOT_ENABLED };
-    const ports = mode === "live" ? await liveDiscoveryPorts() : fixtureDiscoveryPorts();
-    if (!ports) return { status: "failed", code: "MISSING_CONFIG", message: discoveryMessages.MISSING_CONFIG };
+    const ports = fixtureDiscoveryPorts();
     const { runDiscovery } = await import("./discovery.server");
     return runDiscovery(context.supabase, { organizationId: data.organizationId, businessId: scope.business.id }, data.url, ports);
   });

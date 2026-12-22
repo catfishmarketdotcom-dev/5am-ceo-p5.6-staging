@@ -1,15 +1,13 @@
-/** Provider adapters for website discovery. Live adapters are used only when the environment explicitly enables them. */
+/** Staging-only fixture adapter and prepared (not enabled) website reader. Gemini selection and live execution await D4. */
 import { isPrivateAddress, sameSiteUrl, validateWebsiteUrl } from "./discovery";
 import type { DiscoveryPorts } from "./discovery.server";
 
-export const DISCOVERY_MODEL = "google/gemini-3.8-flash";
-/** Catalogue credits per token for the model above at the time of writing; used only for labelled estimates. */
-const PRICING = { input: 0.000003, output: 0.000015 };
-
-export type DiscoveryMode = "live" | "fixture" | "off";
+export type DiscoveryMode = "fixture" | "off";
 export function discoveryMode(): DiscoveryMode {
   const value = process.env["DISCOVERY_PROVIDER_MODE"];
-  return value === "live" || value === "fixture" ? value : "off";
+  // D4 is not authorised. Even a mistaken "live" setting cannot enable real providers.
+  const staging = process.env["VITE_SUPABASE_PROJECT_ID"] === "ycfgrzuiyebmnwksnekl";
+  return staging && value === "fixture" ? "fixture" : "off";
 }
 
 async function resolveHost(host: string): Promise<string[]> {
@@ -40,42 +38,39 @@ async function fetchRobots(origin: string): ReturnType<DiscoveryPorts["fetchRobo
       continue;
     }
     if (response.status >= 200 && response.status < 300) return { status: "found", text: (await response.text()).slice(0, 200000) };
-    if (response.status >= 400 && response.status < 500) return { status: "missing" };
+    if (response.status === 404 || response.status === 410) return { status: "missing" };
     return { status: "unavailable" };
   }
   return { status: "unavailable" };
 }
 
-/** Real providers. Returns null when a credential is missing; nothing is contacted in that case. */
-export async function liveDiscoveryPorts(): Promise<DiscoveryPorts | null> {
+/**
+ * Prepared Firecrawl adapter, not called by the app during D1–D3.
+ * D4 must supply a separately approved Gemini extraction adapter after fresh model/SDK verification.
+ */
+export async function prepareLiveWebsiteReader(): Promise<Pick<DiscoveryPorts, "resolveHost" | "fetchRobots" | "scrape"> | null> {
   const firecrawlKey = process.env["FIRECRAWL_API_KEY"];
-  if (!firecrawlKey || !process.env["LOVABLE_API_KEY"]) return null;
-  const { default: Firecrawl } = await import("@mendable/firecrawl-js");
-  const { streamChatCompletion } = await import("@lovable.dev/ai-gateway");
-  const firecrawl = new Firecrawl({ apiKey: firecrawlKey });
+  if (!firecrawlKey) return null;
+  // The project's verified Firecrawl connection is direct API mode. Never mix it with a connector gateway credential.
+  if (!firecrawlKey.startsWith("fc-")) return null;
   return {
-    mode: "live", model: DISCOVERY_MODEL, pricing: PRICING, resolveHost, fetchRobots,
+    resolveHost, fetchRobots,
     async scrape(url) {
-      const page = await firecrawl.scrape(url, { formats: ["markdown", "links"], onlyMainContent: true });
-      return { markdown: page.markdown ?? "", links: page.links ?? [], finalUrl: page.metadata?.url };
-    },
-    async extract({ system, prompt, maxOutputTokens }) {
-      const stream = await streamChatCompletion({
-        model: DISCOVERY_MODEL,
-        messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
-        max_tokens: maxOutputTokens,
-        stream_options: { include_usage: true },
+      const response = await fetch("https://api.firecrawl.dev/v2/scrape", {
+        method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${firecrawlKey}` },
+        body: JSON.stringify({ url, formats: ["markdown", "links"], onlyMainContent: true }),
       });
-      let text = "";
-      let inputTokens: number | null = null;
-      let outputTokens: number | null = null;
-      for await (const event of stream) {
-        if (!("choices" in event)) continue;
-        const delta = event.choices[0]?.delta.content;
-        if (typeof delta === "string") text += delta;
-        if (event.usage) { inputTokens = event.usage.prompt_tokens; outputTokens = event.usage.completion_tokens; }
-      }
-      return { text, inputTokens, outputTokens };
+      if (!response.ok) { console.error(`Website reader failed (${response.status}).`); throw new Error("Website could not be read"); }
+      const body: unknown = await response.json();
+      if (!body || typeof body !== "object" || !("success" in body) || body.success !== true || !("data" in body) || !body.data || typeof body.data !== "object") throw new Error("Website response did not match its contract");
+      const data = body.data;
+      const metadata = "metadata" in data && data.metadata && typeof data.metadata === "object" ? data.metadata : null;
+      const finalUrl = metadata && "sourceURL" in metadata && typeof metadata.sourceURL === "string" ? metadata.sourceURL : undefined;
+      return {
+        markdown: "markdown" in data && typeof data.markdown === "string" ? data.markdown : "",
+        links: "links" in data && Array.isArray(data.links) ? data.links.filter((link): link is string => typeof link === "string") : [],
+        finalUrl,
+      };
     },
   };
 }

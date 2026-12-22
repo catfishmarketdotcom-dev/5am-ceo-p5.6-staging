@@ -128,3 +128,16 @@ P5.6 NOT ACCEPTED. Production cutover HOLD.
 - [ ] Owner review of C1 (PARTIAL: D9 check-then-write atomicity needs B2/DB approval) — no B2, B3, Business Discovery or Stage 4 authorised
 
 P5.6 NOT ACCEPTED. Production cutover HOLD.
+
+## Fuur.ai website discovery pilot — staging only
+
+- [x] D1: run, finding and immutable review contract; guarded approval; scoped reads.
+- [x] D2: provider-injected engine, evidence validation, URL/robots guards, limits and failure accounting.
+- [x] D3: synthetic Fuur tenant and Business Brain review section.
+- [x] Finish D1 permission/concurrency hardening and rerun staging verification.
+- [x] Exercise the full review workflow in the running staging app with synthetic fixtures.
+- [ ] Record evidence, exact changes and D4 readiness procedure; commit D1–D3.
+- [ ] D4: verify supported Gemini model and Gateway compatibility, then choose model — waits on D4 approval.
+- [ ] D4: real Fuur.ai crawl — waits on separate owner approval; not authorised.
+
+Stage 3.2 execution and production cutover HOLD; dispatch LEGACY; P5.6 NOT ACCEPTED; B3 NOT STARTED.

@@ -1,0 +1,51 @@
+bun test v1.4.5 (a7733435c)
+
+src/lib/discovery.test.js:
+(pass) a public https address is accepted and reduced to its home page [0.29ms]
+(pass) invalid address "" is rejected [0.01ms]
+(pass) invalid address "fuur.ai" is rejected
+(pass) invalid address "http://fuur.ai" is rejected
+(pass) invalid address "ftp://fuur.ai" is rejected
+(pass) invalid address "javascript:alert(1)" is rejected
+(pass) invalid address "https://" is rejected [0.03ms]
+(pass) invalid address "https://fuur" is rejected
+(pass) invalid address "https://fu ur.ai" is rejected
+(pass) invalid address "https://fuur.a1" is rejected
+(pass) invalid address 42 is rejected
+(pass) invalid address null is rejected
+(pass) private or internal address "https://localhost" is refused as unsafe [0.01ms]
+(pass) private or internal address "https://127.0.0.1" is refused as unsafe
+(pass) private or internal address "https://2130706433" is refused as unsafe
+(pass) private or internal address "https://0x7f.0.0.1" is refused as unsafe
+(pass) private or internal address "https://10.0.0.8/admin" is refused as unsafe
+(pass) private or internal address "https://169.254.169.254/latest/meta-data" is refused as unsafe
+(pass) private or internal address "https://[::1]" is refused as unsafe
+(pass) private or internal address "https://[fd00::1]" is refused as unsafe
+(pass) private or internal address "https://printer.local" is refused as unsafe
+(pass) private or internal address "https://db.internal" is refused as unsafe
+(pass) private or internal address "https://metadata.google.internal" is refused as unsafe
+(pass) private or internal address "https://site.test" is refused as unsafe
+(pass) private or internal address "https://user:secret@fuur.ai" is refused as unsafe
+(pass) private or internal address "https://fuur.ai:8443" is refused as unsafe
+(pass) private or internal address "https://service.corp" is refused as unsafe
+(pass) private or internal address "https://hidden.onion" is refused as unsafe
+(pass) private, loopback, link-local and reserved addresses are recognised [0.28ms]
+(pass) only links on the same website are followed [0.14ms]
+(pass) at most one About and one Pricing page are picked, only from the home page's own links [0.56ms]
+(pass) robots rules: longest match wins, named group beats wildcard, empty file allows [0.51ms]
+(pass) a quote counts as evidence only when its words are on the page [0.12ms]
+(pass) the extraction contract rejects unknown fields, bad confidence and missing values [1.25ms]
+(pass) findings without a quote, from an unread page or too long are set aside; unfound quotes are unverified; rival values conflict [0.49ms]
+(pass) no more than the finding ceiling is ever kept [0.72ms]
+
+src/lib/discovery-engine.test.js:
+(pass) fixture mode is staging-only and a live setting cannot enable a real provider [0.16ms]
+(pass) fixture engine never contacts a real site and has no real tokens or cost [2.55ms]
+(pass) provider failure and an accounting save failure remain independently visible [0.61ms]
+(pass) malformed extraction preserves measured usage on the failed run [0.47ms]
+(pass) input and output token ceilings fail closed and keep usage, with one AI call [0.76ms]
+
+ 41 pass
+ 0 fail
+ 104 expect() calls
+Ran 41 tests across 2 files. [21.00ms]

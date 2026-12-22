@@ -28,3 +28,6 @@
 - Preserve provider usage in post-provider failure conversions; expose usage-persistence diagnostics independently of execution status, because accounting failures must not mask business outcomes.
 - Count search attempts before client invocation and responses only after envelope validation; keep attempt diagnostics out of the installed usage RPC allowlist, because migration 0018 rejects additive fields.
 - Report agent success only after the stored lifecycle is read back as confirmed, and check the run is still `running` immediately before committing provider output, because the finish RPC silently ignores non-running rows.
+
+- Keep Business Brain website discovery in its own provider-injected module and new `org_discovery_*` tables; never invoke the agent orchestrator or automation outbox, so its staging review workstream cannot affect the held autonomous runtime.
+- Gate discovery to staging fixture mode until D4 approval and fresh Gemini/Gateway verification; unexpected provider-mode configuration fails closed, because preparatory tests do not authorise external inference.

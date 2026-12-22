@@ -48,7 +48,7 @@ export function BusinessDiscovery() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "Discovery could not start."),
     onSettled: () => qc.invalidateQueries({ queryKey: ["discovery"] }),
   });
-  const { data, isPending, isError } = useQuery({ ...discoveryQuery(), refetchInterval: run.isPending ? 1500 : false });
+  const { data, isPending, isError } = useQuery({ ...discoveryQuery(), refetchInterval: (query) => run.isPending || query.state.data?.runs.some((r) => r.status === "running") ? 1500 : false });
 
   const decision = useMutation({
     mutationFn: (input: { findingId: string; action: "accept" | "edit" | "reject"; value?: string; confirmReplace?: boolean; field: string }) =>
@@ -97,6 +97,14 @@ export function BusinessDiscovery() {
         </div>
         <p className="mt-2 text-muted-foreground">{latest.status === "running" ? `${stageLabels[latest.stage] ?? "Working"}…` : latest.status === "failed" ? latest.error_message : `${latest.findings_count} finding${latest.findings_count === 1 ? "" : "s"} saved${latest.discarded_count ? `, ${latest.discarded_count} set aside for missing or unusable evidence` : ""}.`}</p>
         {latest.pages.length > 0 && <ul className="mt-2 space-y-1 text-xs text-muted-foreground">{latest.pages.map((p) => <li key={p.url} className="truncate"><span className="capitalize text-foreground">{p.kind}</span> · {pageStatus[p.status] ?? p.status} · {p.url}</li>)}</ul>}
+        <details className="mt-3 text-xs text-muted-foreground">
+          <summary className="cursor-pointer text-foreground">Usage and cost</summary>
+          <div className="mt-2 space-y-1">
+            <p>Page read attempts: {latest.usage.scrape?.attempts ?? "unknown"} · Pages read: {latest.usage.scrape?.pages ?? "unknown"}</p>
+            <p>AI calls: {latest.usage.ai?.calls ?? "unknown"} · Input tokens: {latest.usage.ai?.input_tokens ?? "not measured"} · Output tokens: {latest.usage.ai?.output_tokens ?? "not measured"}</p>
+            <p>{latest.provider_mode === "fixture" ? "Test run — no provider credits used. Token counts are not measured." : `AI cost: ${latest.usage.ai?.cost_credits === null || latest.usage.ai?.cost_credits === undefined ? "unknown" : `${latest.usage.ai.cost_credits} credits (${latest.usage.ai.cost_status ?? "unknown"})`} · Page reading cost: ${latest.usage.scrape?.credits ?? "unknown"} credits (${latest.usage.scrape?.cost_status ?? "unknown"})`}</p>
+          </div>
+        </details>
         <p className="mt-2 text-xs text-muted-foreground">Started {new Date(latest.started_at).toLocaleString()}</p>
       </div>}
 

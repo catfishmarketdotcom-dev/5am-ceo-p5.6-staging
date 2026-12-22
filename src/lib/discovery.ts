@@ -23,7 +23,9 @@ export const DISCOVERY_LIMITS = {
   maxPages: 3,
   maxScrapeAttempts: 5,
   maxAiCalls: 1,
-  maxPageChars: 20000,
+  maxPageChars: 8000,
+  maxPromptChars: 28000,
+  maxInputTokens: 30000,
   maxOutputTokens: 4096,
   maxFindings: 30,
   runsPerBusinessPerDay: 5,
@@ -41,7 +43,7 @@ export type DiscoveryResult =
   | { status: "in_progress"; runId: string }
   | { status: "duplicate"; runId: string; retryAt: string }
   | { status: "limit_reached"; scope: "business" | "organization"; limit: number; retryAt: string }
-  | { status: "failed"; code: DiscoveryCode; message: string; runId?: string };
+  | { status: "failed"; code: DiscoveryCode; message: string; runId?: string; accounting?: "saved" | "not_saved" };
 
 export const discoveryMessages: Record<DiscoveryCode, string> = {
   INVALID_URL: "Enter a full public website address starting with https://.",
@@ -97,7 +99,7 @@ export function isPrivateAddress(ip: string): boolean {
   if (!value.includes(":")) return true; // not an address we recognise: refuse
   const mapped = /(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(value);
   if (mapped?.[1]) return isPrivateAddress(mapped[1]);
-  return value === "::" || value === "::1" || /^f[cd]/.test(value) || /^fe[89ab]/.test(value) || value.startsWith("ff")
+  return !/^[23][0-9a-f]{0,3}:/.test(value) || value === "::" || value === "::1" || /^f[cd]/.test(value) || /^fe[89ab]/.test(value) || value.startsWith("ff")
     || value.startsWith("::ffff:") || value.startsWith("64:ff9b:") || value.startsWith("2001:db8:");
 }
 
@@ -107,7 +109,7 @@ export function sameSiteUrl(home: string, candidate: string): string | null {
   let url: URL;
   try { url = new URL(candidate, home); } catch { return null; }
   const checked = validateWebsiteUrl(`https://${url.host}`);
-  if (url.protocol !== "https:" || !checked.ok || siteKey(checked.host) !== siteKey(new URL(home).hostname)) return null;
+  if (url.username || url.password || url.protocol !== "https:" || !checked.ok || siteKey(checked.host) !== siteKey(new URL(home).hostname)) return null;
   const path = url.pathname.replace(/\/+$/, "") || "/";
   return `${checked.origin}${path}`;
 }

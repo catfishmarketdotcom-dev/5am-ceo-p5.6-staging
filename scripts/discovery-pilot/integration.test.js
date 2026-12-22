@@ -7,7 +7,7 @@ import { stagingTarget, must, opts, signIn } from './common.js';
 import { runDiscovery } from '../../src/lib/discovery.server.ts';
 
 const target = stagingTarget();
-const stamp = new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
+const stamp = Date.now().toString(36);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let suite, demo, fuur, viewer, anon, service, org1, org2;
 let hostCounter = 0;
@@ -302,4 +302,41 @@ test('daily usage limit: the sixth run for a business in 24 hours is refused wit
   expect(result).toMatchObject({ status: 'limit_reached', scope: 'business', limit: 5 });
   expect(p.calls).toEqual({ resolve: 0, robots: 0, scrape: [], extract: 0 });
   expect((await runs(b)).length).toBe(5);
+});
+
+test('organisation daily ceiling is atomic across different businesses', async () => {
+  const org = await newOrg('Organisation ceiling');
+  const businesses = [];
+  for (let i = 0; i < 5; i++) businesses.push(await newBusiness(org, `Quota ${i}`));
+  // Fill 19 of 20 slots without a provider call.
+  for (let i = 0; i < 19; i++) {
+    const origin = site();
+    const started = must(await suite.client.rpc('d1_start_discovery', { p_org: org, p_business: businesses[Math.floor(i / 5)], p_url: `${origin}/`, p_origin: origin, p_mode: 'fixture' }));
+    expect(started.status).toBe('started');
+    must(await suite.client.rpc('d1_finish_discovery', { p_run: started.run_id, p_status: 'no_findings', p_error_code: '', p_error_message: '', p_pages: [], p_usage: {}, p_findings: [], p_discarded: 0 }));
+  }
+  const url1 = site(), url2 = site();
+  const p1 = ports(url1, { delay: 100 }), p2 = ports(url2, { delay: 100 });
+  const result = await Promise.all([go(org, businesses[3], url1, p1), go(org, businesses[4], url2, p2)]);
+  expect(result.map((r) => r.status).sort()).toEqual(['completed', 'limit_reached']);
+  const refused = result.find((r) => r.status === 'limit_reached');
+  expect(refused).toMatchObject({ scope: 'organization', limit: 20 });
+  expect(must(await suite.client.from('org_discovery_runs').select('id').eq('organization_id', org)).length).toBe(20);
+});
+
+test('two conflicting approvals at once do not deadlock or apply both values', async () => {
+  const org = await newOrg('Conflicting decisions'); const b = await newBusiness(org, 'Conflict'); const url = site();
+  const result = await go(org, b, url, ports(url)); const row = await findings(result.runId);
+  const locations = row.filter((f) => f.field_key === 'location');
+  const results = await Promise.all(locations.map((f) => decide(suite.client, f.id, 'accept').then(must)));
+  expect(results.map((r) => r.status).sort()).toEqual(['accepted', 'already_decided']);
+  expect(must(await suite.client.from('org_discovery_findings').select('status').eq('run_id', result.runId).eq('field_key', 'location')).map((r) => r.status).sort()).toEqual(['accepted', 'superseded']);
+  expect(must(await suite.client.from('org_discovery_reviews').select('action').eq('run_id', result.runId).eq('field_key', 'location')).map((r) => r.action).sort()).toEqual(['accepted', 'superseded']);
+});
+
+test('the database refuses a live-labelled run even if a caller bypasses the app', async () => {
+  const org = await newOrg('No live calls'); const b = await newBusiness(org, 'Live blocked'); const origin = site();
+  const attempted = await suite.client.rpc('d1_start_discovery', { p_org: org, p_business: b, p_url: `${origin}/`, p_origin: origin, p_mode: 'live' });
+  expect(attempted.error?.code).toBe('23514');
+  expect((await runs(b)).length).toBe(0);
 });

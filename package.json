@@ -14,7 +14,6 @@
   "dependencies": {
     "@ai-sdk/openai-compatible": "^2.0.51",
     "@hookform/resolvers": "^5.2.2",
-    "@lovable.dev/ai-gateway": "^0.3.8",
     "@lovable.dev/cloud-auth-js": "^1.1.2",
     "@mendable/firecrawl-js": "^4.28.1",
     "@radix-ui/react-accordion": "^1.2.12",

@@ -1,0 +1,25 @@
+bun test v1.4.5 (a7733435c)
+
+scripts/discovery-pilot/integration.test.js:
+(pass) invalid and private addresses are refused before anything is recorded or contacted [152.49ms]
+(pass) a public name that resolves to a private address is stopped before any page is read [233.06ms]
+(pass) robots.txt is respected: a disallowed home page or unreadable rules stop the run; a disallowed page is skipped [682.76ms]
+(pass) a full run reads three pages, calls the AI once and stores evidence-checked findings with usage [598.51ms]
+(pass) a repeat of the same website straight away is refused as a duplicate without contacting anything [102.35ms]
+(pass) two simultaneous starts for one business produce exactly one run [2771.53ms]
+(pass) an AI answer that breaks the contract fails the run, saves no finding and keeps the measured usage [1799.50ms]
+(pass) provider failures: a page read is retried once, a dead site and a failed AI call end in clear failed states, and a retry is allowed [1147.62ms]
+(pass) per-run usage ceiling: page reads never exceed five attempts [508.40ms]
+(pass) review: accept, replacement confirmation, reject, edit, unverified evidence, conflicts and repeat decisions [1699.73ms]
+(pass) tenant isolation: other organisations, the Fuur tenant and signed-out callers see and change nothing [3101.72ms]
+(pass) access rules: members cannot write the tables directly, a viewer can read but not run or decide, history cannot be altered [1370.57ms]
+(pass) rollback: a result with one bad finding saves nothing and leaves the run open to be closed cleanly [1651.03ms]
+(pass) daily usage limit: the sixth run for a business in 24 hours is refused without contacting anything [885.93ms]
+(pass) organisation daily ceiling is atomic across different businesses [3882.41ms]
+(pass) two conflicting approvals at once do not deadlock or apply both values [1046.84ms]
+(pass) the database refuses a live-labelled run even if a caller bypasses the app [285.40ms]
+
+ 17 pass
+ 0 fail
+ 205 expect() calls
+Ran 17 tests across 1 file. [23.08s]
