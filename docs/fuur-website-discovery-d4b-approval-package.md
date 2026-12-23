@@ -242,7 +242,7 @@ Everything below is a **design awaiting approval**. Nothing in it has been built
 |---|---|---|
 | 1 | Fuur.ai permission obtained in writing, or decision recorded with legal advice | |
 | 2 | Firecrawl dashboard values recorded: card, auto top-up, monthly limit, key limit | |
-| 3 | Lovable AI limit set: this project, Daily, 1 credit (or 0.16 if accepted), Pause AI | |
+| 3 | Lovable AI limit set: this project, Daily, 1 credit (or 0.16 if accepted), Pause AI | Set by owner 23 Dec 2026 as an all-projects default (1 credit, Daily, AI, Pause AI, email alert); wider scope chosen on purpose — see final readiness record |
 | 4 | Model approved: `google/gemini-3.8-flash`, chat completions | |
 | 5 | Residual risks R3–R5, R7–R13 accepted, or named for closure first | |
 | 6 | Enabling change (section 7A) approved, including the two database rules | |

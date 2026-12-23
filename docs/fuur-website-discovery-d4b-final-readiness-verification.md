@@ -172,7 +172,7 @@ Billing displays **1,025** remaining credits, **of 1,000**, resetting Jan 7. The
 | Step | Action | Status |
 |---|---|---|
 | 1 | Inspect Firecrawl billing controls | Complete — screenshot findings recorded with qualifications above |
-| 2 | Set Lovable AI daily spending limit | Pending — not performed by this record |
+| 2 | Set Lovable AI daily spending limit | Complete — see the AI limit record below (set by the owner as an all-projects default, not a single-project limit) |
 | 3 | Confirm Gemini model and processing risks | Pending — no fresh catalogue or inference check |
 | 4 | Finalise one-run safeguards | Pending — no enabling change |
 | 5 | Authorise one controlled live discovery run | NOT AUTHORISED |
@@ -180,3 +180,31 @@ Billing displays **1,025** remaining credits, **of 1,000**, resetting Jan 7. The
 This addendum supersedes the dashboard-inspection action in sections B, D and H and the “billing settings unread” description of R6 in sections F and the audit summary. All other blockers remain, including permission/processor scope, the AI limit, model/risk approval and single-use safeguards. No contact with Fuur.ai or its CEO was made.
 
 Files changed for this recording: this report, `docs/fuur-website-discovery-d4b-approval-package.md`, `docs/phase-acceptance.md`, and `roadmap.md`. Migrations, app changes, dependency changes and settings changes: **none**. Checks: screenshot-to-record comparison and documentation-only diff review; no runtime tests or fresh external/database checks were performed, and no runtime result is claimed. Acceptance: **FINDINGS RECORDED; D4-B NOT READY AND NOT AUTHORISED**. Production, Stage 3.2 and cutover remain HOLD; dispatch LEGACY; P5.6 NOT ACCEPTED; B3 NOT STARTED. The fixture-only constraint is untouched by this documentation operation.
+
+### Lovable AI usage limit record — 23 December 2026, 18:28 UTC
+
+Evidence: owner-provided `image-6.png` (limit dialog before saving) and `image-7.png` (Usage limits & alerts → Projects, after saving), plus a read-only limit listing made from this project at 18:28 UTC. The limit was created by the owner in workspace settings; nothing was created or changed from this project.
+
+| Item | Recorded value | Source |
+|---|---|---|
+| Scope | **All projects** default ("apply to every project unless that project has its own limit") | Screenshot and limit listing |
+| Credit type | **AI** | Screenshot and limit listing |
+| Period | **Daily** | Screenshot and limit listing |
+| Amount | **1 credit** | Screenshot and limit listing |
+| Behaviour | **Pause AI** (blocks usage) and **Email alert**; in-app alert off | Screenshot and limit listing |
+| This project | **5AM CEO – P5.6 Staging** shows "1 limit · Default", AI, Pause AI, Email alert, Daily | Screenshot |
+| Other limit present | Project **IAM**: 2 credits daily, AI, email alert only (no pause) | Screenshot and limit listing |
+
+Qualifications:
+
+- **Owner decision on scope.** The package asked for a limit on this project only. The owner chose a wider cap on purpose (18:28 UTC). What was saved is an all-projects default: each project in the workspace gets its own 1-credit daily AI allowance. It is not one shared 1-credit total across the workspace.
+- **Wider effect, accepted by that decision.** Any project in the workspace that reaches 1 AI credit in a day has its AI features paused until the daily reset (00:00 UTC). The screenshot shows this default applied to 5AM Executive, IAM, LASAL Legacy Platform and SecureCloud Platform as well as this project.
+- **Override not confirmed.** A project with its own limit does not use the default. The IAM project has its own alert-only limit; whether that removes the pause for IAM was not tested.
+- **Not a guaranteed money cap.** Usage is recorded before limits are evaluated, so one request already in progress is not cut off and the limit can be slightly exceeded. The worst-case single-extraction estimate (~1.07 credits) is unchanged.
+- **Not tested.** The pause behaviour was not exercised; no AI request was made.
+
+**Step 2 acceptance: AI LIMIT SET AND READ BACK.** This supersedes the `NOT CONFIGURED` / `FAIL` entries for the Lovable AI limit in sections A, D and H and the "daily limit not yet set" description of R9 in section F and the audit summary. R9 moves from blocking to **mitigated, residual acceptance still required**. Workspace auto top-up was not re-read in this recording.
+
+Remaining blockers are unchanged: permission and processor scope (R1, R13), model and residual-risk approval, and the single-use safeguards (R14). No external provider was contacted, no setting was changed from this project, and no run is authorised. Stage 3.2 hold, cutover HOLD, dispatch LEGACY, P5.6 NOT ACCEPTED, B3 NOT STARTED and the fixture-only constraint are unchanged.
+
+Acceptance: **STEP 2 RECORDED; D4-B STILL NOT READY AND NOT AUTHORISED.**

@@ -141,6 +141,7 @@ P5.6 NOT ACCEPTED. Production cutover HOLD.
 - [x] D4-B approval package (documentation and read-only checks only) — docs/fuur-website-discovery-d4b-approval-package.md
 - [x] Save D4-B final readiness audit — docs/fuur-website-discovery-d4b-final-readiness-verification.md; NOT READY, execution remains unauthorised
 - [x] Record Firecrawl billing screenshots — no card shown, PAYG off, Default key no limit; numeric monthly cap and connection linkage unverified; final-readiness addendum records qualifications.
+- [x] Record Lovable AI limit — owner set an all-projects default of 1 AI credit daily with Pause AI and email alert; wider scope chosen on purpose; not a guaranteed money cap.
 - [ ] Set Lovable AI daily spending limit — pending owner/admin action; no setting changed.
 - [ ] D4-B single live staging run — NOT AUTHORISED; waits on owner approval, permission/processor scope, AI limit, model/risk approval and single-run safeguards; Firecrawl connection linkage remains unverified.
 
