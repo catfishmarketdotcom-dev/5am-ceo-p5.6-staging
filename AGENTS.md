@@ -31,3 +31,5 @@
 
 - Keep Business Brain website discovery in its own provider-injected module and new `org_discovery_*` tables; never invoke the agent orchestrator or automation outbox, so its staging review workstream cannot affect the held autonomous runtime.
 - Gate discovery to staging fixture mode until D4 approval and fresh Gemini/Gateway verification; unexpected provider-mode configuration fails closed, because preparatory tests do not authorise external inference.
+- Seal discovery results only through the service-role `d1_seal_discovery` with per-page fingerprints; signed-in clients may start runs and decide findings but never finish them, because operator-supplied evidence must not be stored as verified provider evidence.
+- Live discovery reads only the fixed approved hosts, re-checked before each read and on the provider-reported final address, and requires a reported normal finish from the model, because remote redirects and silently truncated streams are otherwise indistinguishable from valid results.

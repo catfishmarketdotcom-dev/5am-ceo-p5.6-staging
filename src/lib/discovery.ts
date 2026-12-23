@@ -33,8 +33,18 @@ export const DISCOVERY_LIMITS = {
   duplicateWindowMinutes: 10,
 } as const;
 
+/** D4 live reads are limited to exactly these hosts. Changing this list needs separate owner approval. */
+export const LIVE_APPROVED_HOSTS = ["www.fuur.ai", "fuur.ai"] as const;
+/** True only for a plain https address, default port, no credentials, on one of the approved hosts (exact match, no subdomains). */
+export function hostApproved(candidate: string, approved: readonly string[]): boolean {
+  let url: URL;
+  try { url = new URL(candidate); } catch { return false; }
+  if (url.protocol !== "https:" || url.port || url.username || url.password) return false;
+  return approved.includes(url.hostname.toLowerCase().replace(/\.$/, ""));
+}
+
 export type DiscoveryCode =
-  | "INVALID_URL" | "UNSAFE_URL" | "NOT_ENABLED" | "MISSING_CONFIG" | "ROBOTS_DISALLOWED" | "ROBOTS_UNAVAILABLE"
+  | "INVALID_URL" | "UNSAFE_URL" | "HOST_NOT_APPROVED" | "NOT_ENABLED" | "MISSING_CONFIG" | "ROBOTS_DISALLOWED" | "ROBOTS_UNAVAILABLE"
   | "SCRAPE_FAILED" | "AI_FAILED" | "AI_OUTPUT_INVALID" | "USAGE_LIMIT" | "DATA_FAILED" | "LATE_RESULT_DISCARDED" | "UNEXPECTED";
 
 export type DiscoveryResult =
@@ -48,6 +58,7 @@ export type DiscoveryResult =
 export const discoveryMessages: Record<DiscoveryCode, string> = {
   INVALID_URL: "Enter a full public website address starting with https://.",
   UNSAFE_URL: "That address points to a private or internal location and cannot be read.",
+  HOST_NOT_APPROVED: "Only the approved website can be read in this environment. Nothing was contacted.",
   NOT_ENABLED: "Website discovery is not switched on for this environment yet. Nothing was contacted.",
   MISSING_CONFIG: "Website reading or AI is not configured. Ask the app owner to reconnect those services.",
   ROBOTS_DISALLOWED: "This website asks automated readers not to read its home page, so nothing was read.",
@@ -197,6 +208,8 @@ export type ExtractedFinding = z.infer<typeof ExtractionSchema>["findings"][numb
 export type ValidatedFinding = {
   field_key: DiscoveryFieldKey; suggested_value: string; evidence_snippet: string; source_url: string;
   confidence: number; validation_status: "verified" | "unverified" | "conflicting";
+  /** Fingerprint of the page text the quote was checked against. Set by the server engine before sealing. */
+  page_sha256?: string;
 };
 
 /**

@@ -17,6 +17,7 @@ const inputClass = "mt-2 w-full rounded-sm border border-border bg-background px
 const stageLabels: Record<string, string> = { checking: "Checking the address and the site's access rules", reading: "Reading pages", extracting: "Analysing what the pages say", saving: "Saving findings for review", done: "Finished" };
 const pageStatus: Record<string, string> = { read: "read", failed: "could not be read", blocked_by_robots: "not read — the site disallows it", empty: "no readable text", redirected_offsite: "not read — it led to another site", skipped_budget: "not read — usage ceiling reached" };
 const evidenceLabel: Record<string, string> = { verified: "Quote found on page", unverified: "Quote not found on page", conflicting: "Conflicts with another finding" };
+const originLabel: Record<string, string> = { sealed_provider: "Sealed website evidence", founder_edit: "Written by a reviewer", unsealed: "Unsealed result" };
 const actionLabel: Record<string, string> = { accepted: "Accepted", edited: "Edited and applied", rejected: "Rejected", superseded: "Set aside" };
 const fieldLabel = (key: string) => discoveryField(key)?.label ?? key;
 
@@ -117,6 +118,7 @@ export function BusinessDiscovery() {
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs uppercase tracking-wider text-gold">{fieldLabel(f.field_key)}</p>
               <Badge variant={f.validation_status === "verified" ? "secondary" : "outline"}>{evidenceLabel[f.validation_status] ?? f.validation_status}</Badge>
+              {!f.sealed && <Badge variant="outline">Unsealed result</Badge>}
               <span className="text-xs text-muted-foreground">Confidence {Math.round(f.confidence * 100)}%</span>
             </div>
             {isEditing ? <label className="mt-2 block text-sm">Value to save<textarea rows={3} className={inputClass} value={editing.value} onChange={(e) => setEditing({ id: f.id, value: e.target.value })} /></label>
@@ -129,7 +131,7 @@ export function BusinessDiscovery() {
                 <Button size="sm" disabled={decision.isPending || !editing.value.trim()} onClick={() => decision.mutate({ findingId: f.id, action: "edit", value: editing.value, field: f.field_key })}><Check />Save edited value</Button>
                 <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
               </> : <>
-                <Button size="sm" disabled={decision.isPending || f.validation_status === "unverified"} title={f.validation_status === "unverified" ? "The quote was not found on the page. Edit or reject it." : undefined} onClick={() => decision.mutate({ findingId: f.id, action: "accept", field: f.field_key })}><Check />Accept</Button>
+                <Button size="sm" disabled={decision.isPending || f.validation_status === "unverified" || !f.sealed} title={!f.sealed ? "This result was not sealed by the server. Edit or reject it." : f.validation_status === "unverified" ? "The quote was not found on the page. Edit or reject it." : undefined} onClick={() => decision.mutate({ findingId: f.id, action: "accept", field: f.field_key })}><Check />Accept</Button>
                 <Button size="sm" variant="outline" disabled={decision.isPending} onClick={() => setEditing({ id: f.id, value: f.suggested_value })}><Pencil />Edit</Button>
                 <Button size="sm" variant="ghost" disabled={decision.isPending} onClick={() => decision.mutate({ findingId: f.id, action: "reject", field: f.field_key })}><X />Reject</Button>
               </>}
@@ -141,7 +143,7 @@ export function BusinessDiscovery() {
       <div>
         <h3 className="flex items-center gap-2 font-display text-xl"><History className="h-4 w-4" />Review history</h3>
         {data.reviews.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No decisions yet.</p> : <ul className="mt-2 divide-y divide-border/50">{data.reviews.map((r) => <li key={r.id} className="py-3 text-sm">
-          <p><span className="font-medium">{actionLabel[r.action] ?? r.action}</span> · {fieldLabel(r.field_key)} <span className="text-xs text-muted-foreground">· {new Date(r.created_at).toLocaleString()}</span></p>
+          <p><span className="font-medium">{actionLabel[r.action] ?? r.action}</span> · {fieldLabel(r.field_key)} <span className="text-xs text-muted-foreground">· {originLabel[r.evidence_origin] ?? r.evidence_origin} </span><span className="text-xs text-muted-foreground">· {new Date(r.created_at).toLocaleString()}</span></p>
           <p className="mt-1 text-muted-foreground">{r.applied_value ? <>Saved: <span className="text-foreground">{r.applied_value}</span></> : <>Suggested: {r.suggested_value}</>}</p>
           {r.replaced_existing && r.previous_value && <p className="mt-1 text-xs text-muted-foreground">Replaced: {r.previous_value}</p>}
         </li>)}</ul>}

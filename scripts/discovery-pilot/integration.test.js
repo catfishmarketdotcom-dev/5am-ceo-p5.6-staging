@@ -53,7 +53,14 @@ const run = async (id) => must(await suite.client.from('org_discovery_runs').sel
 const findings = async (runId) => must(await suite.client.from('org_discovery_findings').select('*').eq('run_id', runId).order('field_key').order('suggested_value'));
 const business = async (id) => must(await suite.client.from('org_businesses').select('*').eq('id', id).single());
 const decide = (client, id, action, value = '', confirm = false) => client.rpc('d1_decide_finding', { p_finding: id, p_action: action, p_value: value, p_confirm_replace: confirm, p_note: '' });
-const go = (orgId, businessId, url, p) => runDiscovery(suite.client, tenant(orgId, businessId), url, p);
+// The operator's own client starts the run; only the server (service) client can seal it.
+const go = (orgId, businessId, url, p) => runDiscovery(suite.client, tenant(orgId, businessId), url, p, service);
+const H = 'a'.repeat(64);
+const sealFor = (origin, status, o = {}) => ({ v: 1, sealed_by: 'server', engine: 'integration-test/1', mode: 'fixture', origin,
+  pages: [{ kind: 'home', url: `${origin}/`, status: 'read', content_sha256: H }],
+  extraction: status === 'failed' ? null : { model: 'mock-model', prompt_sha256: H, response_sha256: H }, outcome: { status }, ...o });
+const sealRun = (client, runId, status, list, origin, o = {}) => client.rpc('d1_seal_discovery', { p_run: runId, p_status: status, p_error_code: status === 'failed' ? 'DATA_FAILED' : '', p_error_message: '',
+  p_pages: [], p_usage: o.usage ?? { probe: true }, p_findings: list, p_discarded: 0, p_seal: 'seal' in o ? o.seal : sealFor(origin, status, o.sealPatch) });
 const state = {};
 
 beforeAll(async () => {
@@ -118,6 +125,12 @@ test('a full run reads three pages, calls the AI once and stores evidence-checke
     ['target_customers', 'Independent courier firms with under twenty vans', 'verified', 'pending'],
   ]);
   expect(rows.every((f) => f.source_url.startsWith(url) && f.evidence_snippet.length >= 12)).toBe(true);
+  // Provenance: the run is sealed by the server and every finding carries the fingerprint of a sealed, read page.
+  expect([stored.seal_status, typeof stored.sealed_at, stored.seal.sealed_by, stored.seal.mode, stored.seal.origin, stored.seal.outcome.status]).toEqual(['sealed', 'string', 'server', 'fixture', url, 'completed']);
+  expect(stored.seal.pages.map((x) => [x.kind, x.url, x.status, /^[0-9a-f]{64}$/.test(x.content_sha256)])).toEqual([['home', `${url}/`, 'read', true], ['about', `${url}/about`, 'read', true], ['pricing', `${url}/pricing`, 'read', true]]);
+  expect(stored.seal.extraction).toMatchObject({ model: 'mock-model', returned: 8, kept: 6, outcome: 'validated' });
+  const sealedHash = Object.fromEntries(stored.seal.pages.map((x) => [x.url, x.content_sha256]));
+  expect(rows.every((f) => f.sealed === true && f.page_sha256 === sealedHash[f.source_url])).toBe(true);
   // Discovery alone never changes the Business Brain.
   expect((await business(b)).sector).toBe('Existing industry (synthetic)');
   expect((await business(b)).target_customers).toBeNull();
@@ -234,6 +247,7 @@ test('tenant isolation: other organisations, the Fuur tenant and signed-out call
     expect((await decide(outsider, pending.id, 'accept')).error).toBeTruthy();
     expect((await decide(outsider, pending.id, 'reject')).error).toBeTruthy();
     expect((await outsider.rpc('d1_finish_discovery', { p_run: result.runId, p_status: 'failed', p_error_code: 'X', p_error_message: '', p_pages: [], p_usage: {}, p_findings: [], p_discarded: 0 })).error).toBeTruthy();
+    expect((await sealRun(outsider, result.runId, 'failed', [], url)).error).toBeTruthy();
   }
   // A member cannot aim their own organisation at another organisation's business.
   const demoBusiness = must(await demo.client.from('org_businesses').select('id,organization_id').limit(1).single());
@@ -278,9 +292,12 @@ test('rollback: a result with one bad finding saves nothing and leaves the run o
   const b = await newBusiness(org2, 'Rollback'); const c = suite.client; const origin = site();
   const started = must(await c.rpc('d1_start_discovery', { p_org: org2, p_business: b, p_url: `${origin}/`, p_origin: origin, p_mode: 'fixture' }));
   expect(started.status).toBe('started');
-  const good = { field_key: 'sector', suggested_value: 'Software', evidence_snippet: 'Synthetic Co builds software', source_url: `${origin}/`, confidence: 0.9, validation_status: 'verified' };
-  const finish = (status, list) => c.rpc('d1_finish_discovery', { p_run: started.run_id, p_status: status, p_error_code: status === 'failed' ? 'DATA_FAILED' : '', p_error_message: '', p_pages: [], p_usage: { probe: true }, p_findings: list, p_discarded: 0 });
-  for (const bad of [{ ...good, field_key: 'bank_details' }, { ...good, confidence: 4 }, { ...good, evidence_snippet: 'short' }, { ...good, source_url: 'http://insecure.example.com/' }, { ...good, field_key: 'country', suggested_value: 'x'.repeat(150) }]) {
+  const good = { field_key: 'sector', suggested_value: 'Software', evidence_snippet: 'Synthetic Co builds software', source_url: `${origin}/`, confidence: 0.9, validation_status: 'verified', page_sha256: H };
+  const finish = (status, list) => sealRun(service, started.run_id, status, list, origin);
+  const { page_sha256: _none, ...unhashed } = good;
+  for (const bad of [{ ...good, field_key: 'bank_details' }, { ...good, confidence: 4 }, { ...good, evidence_snippet: 'short' }, { ...good, source_url: 'http://insecure.example.com/' }, { ...good, field_key: 'country', suggested_value: 'x'.repeat(150) },
+    // Evidence that does not match a page the server sealed is refused, however it is labelled.
+    { ...good, field_key: 'location', page_sha256: 'b'.repeat(64) }, { ...good, field_key: 'location', source_url: `${origin}/about` }, { ...unhashed, field_key: 'location' }]) {
     expect((await finish('completed', [good, bad])).error).toBeTruthy();
     expect((await findings(started.run_id)).length).toBe(0);
     expect((await run(started.run_id)).status).toBe('running');
@@ -313,7 +330,7 @@ test('organisation daily ceiling is atomic across different businesses', async (
     const origin = site();
     const started = must(await suite.client.rpc('d1_start_discovery', { p_org: org, p_business: businesses[Math.floor(i / 5)], p_url: `${origin}/`, p_origin: origin, p_mode: 'fixture' }));
     expect(started.status).toBe('started');
-    must(await suite.client.rpc('d1_finish_discovery', { p_run: started.run_id, p_status: 'no_findings', p_error_code: '', p_error_message: '', p_pages: [], p_usage: {}, p_findings: [], p_discarded: 0 }));
+    must(await sealRun(service, started.run_id, 'no_findings', [], origin));
   }
   const url1 = site(), url2 = site();
   const p1 = ports(url1, { delay: 100 }), p2 = ports(url2, { delay: 100 });
@@ -339,4 +356,77 @@ test('the database refuses a live-labelled run even if a caller bypasses the app
   const attempted = await suite.client.rpc('d1_start_discovery', { p_org: org, p_business: b, p_url: `${origin}/`, p_origin: origin, p_mode: 'live' });
   expect(attempted.error?.code).toBe('23514');
   expect((await runs(b)).length).toBe(0);
+});
+
+test('provenance: only the server can seal; an operator cannot forge verified evidence; incomplete seals are refused; unsealed results cannot be accepted', async () => {
+  const org = await newOrg('Provenance'); const b = await newBusiness(org, 'Provenance'); const origin = site(); const c = suite.client;
+  const started = must(await c.rpc('d1_start_discovery', { p_org: org, p_business: b, p_url: `${origin}/`, p_origin: origin, p_mode: 'fixture' }));
+  const forged = [{ field_key: 'sector', suggested_value: 'Forged by operator', evidence_snippet: 'A quote the operator invented', source_url: `${origin}/`, confidence: 1, validation_status: 'verified', page_sha256: H }];
+  // The signed-in operator who started the run, a viewer and a signed-out caller cannot seal, finish or annotate it by any route.
+  for (const client of [c, viewer.client, anon]) {
+    const denied = [
+      await sealRun(client, started.run_id, 'completed', forged, origin),
+      await client.rpc('d1_seal_progress', { p_run: started.run_id, p_stage: 'saving', p_pages: [] }),
+      await client.rpc('d1_finish_discovery', { p_run: started.run_id, p_status: 'completed', p_error_code: '', p_error_message: '', p_pages: [], p_usage: {}, p_findings: forged, p_discarded: 0 }),
+      await client.rpc('d1_progress_discovery', { p_run: started.run_id, p_stage: 'saving', p_pages: [] }),
+    ];
+    for (const r of denied) { expect(r.error).toBeTruthy(); expect(r.data ?? null).toBeNull(); }
+  }
+  expect((await sealRun(c, started.run_id, 'completed', forged, origin)).error?.code).toBe('42501');
+  expect((await c.rpc('d1_finish_discovery', { p_run: started.run_id, p_status: 'completed', p_error_code: '', p_error_message: '', p_pages: [], p_usage: {}, p_findings: forged, p_discarded: 0 })).error?.code).toBe('42501');
+  expect((await findings(started.run_id)).length).toBe(0);
+  expect([(await run(started.run_id)).status, (await run(started.run_id)).seal_status, (await run(started.run_id)).stage]).toEqual(['running', 'unsealed', 'checking']);
+  // Even the server is refused when the seal is missing, mislabelled, or incomplete.
+  const good = [{ ...forged[0], suggested_value: 'Sealed software' }];
+  for (const o of [{ seal: null }, { seal: {} }, { sealPatch: { sealed_by: 'operator' } }, { sealPatch: { mode: 'live' } }, { sealPatch: { origin: 'https://www.other-site.com' } },
+    { sealPatch: { outcome: { status: 'failed' } } }, { sealPatch: { extraction: null } }, { sealPatch: { extraction: { model: 'mock-model', prompt_sha256: H } } },
+    { sealPatch: { pages: [{ kind: 'home', url: `${origin}/`, status: 'read' }] } }, { sealPatch: { pages: [{ kind: 'home', url: `${origin}/`, status: 'failed' }] } }, { sealPatch: { pages: 'none' } }]) {
+    expect((await sealRun(service, started.run_id, 'completed', good, origin, o)).error?.code).toBe('22023');
+    expect((await findings(started.run_id)).length).toBe(0);
+    expect((await run(started.run_id)).status).toBe('running');
+  }
+  expect((await sealRun(service, started.run_id, 'no_findings', [], origin, { sealPatch: { extraction: null } })).error?.code).toBe('22023');
+  // A complete server seal is stored with the result.
+  const two = [...good, { ...good[0], field_key: 'voice_notes', suggested_value: 'Plain and direct' }];
+  expect(must(await sealRun(service, started.run_id, 'completed', two, origin))).toEqual({ status: 'saved', findings: 2 });
+  const stored = await run(started.run_id);
+  expect([stored.status, stored.seal_status, stored.seal.sealed_by, stored.seal.pages[0].content_sha256]).toEqual(['completed', 'sealed', 'server', H]);
+  const rows = await findings(started.run_id);
+  expect(rows.map((f) => [f.sealed, f.page_sha256])).toEqual([[true, H], [true, H]]);
+  // Founder decisions are audited separately from provider evidence.
+  expect(must(await decide(c, rows.find((f) => f.field_key === 'sector').id, 'accept'))).toEqual({ status: 'accepted', replaced_existing: false });
+  expect(must(await decide(c, rows.find((f) => f.field_key === 'voice_notes').id, 'edit', 'Written by the founder'))).toEqual({ status: 'edited', replaced_existing: false });
+  const history = must(await c.from('org_discovery_reviews').select('action,evidence_origin,applied_value,suggested_value').eq('run_id', started.run_id).order('action'));
+  expect(history).toEqual([
+    { action: 'accepted', evidence_origin: 'sealed_provider', applied_value: 'Sealed software', suggested_value: 'Sealed software' },
+    { action: 'edited', evidence_origin: 'founder_edit', applied_value: 'Written by the founder', suggested_value: 'Plain and direct' },
+  ]);
+  // Results stored before sealing existed are unsealed: they can never be accepted as-is.
+  const legacy = must(await c.from('org_discovery_findings').select('id,run_id,business_id,field_key').eq('sealed', false).eq('status', 'pending').eq('validation_status', 'verified').limit(1)).at(0);
+  expect(legacy).toBeTruthy();
+  expect(must(await c.from('org_discovery_runs').select('seal_status').eq('id', legacy.run_id).single()).seal_status).toBe('unsealed');
+  const before = await business(legacy.business_id);
+  expect((await decide(c, legacy.id, 'accept', '', true)).error?.code).toBe('22023');
+  expect(must(await c.from('org_discovery_findings').select('status').eq('id', legacy.id).single()).status).toBe('pending');
+  expect((await business(legacy.business_id))[legacy.field_key]).toBe(before[legacy.field_key]);
+  expect(must(await c.from('org_discovery_reviews').select('id').eq('finding_id', legacy.id)).length).toBe(0);
+});
+
+test('approved-host boundary: only the fixed hosts are read; anything else is refused before a run exists', async () => {
+  const b = await newBusiness(org2, 'Allowlist'); const url = site(); const host = new URL(url).hostname;
+  // An address off the approved list is refused before anything is recorded or contacted.
+  let p = { ...ports(url), approvedHosts: ['www.approved-elsewhere.com'] };
+  expect(await go(org2, b, url, p)).toMatchObject({ status: 'failed', code: 'HOST_NOT_APPROVED' });
+  expect(p.calls).toEqual({ resolve: 0, robots: 0, scrape: [], extract: 0 });
+  expect((await runs(b)).length).toBe(0);
+  // On the approved host, a page that ends up on another host is discarded and recorded.
+  p = ports(url); p.approvedHosts = [host];
+  const scrape = p.scrape; p.scrape = async (pageUrl) => ({ ...(await scrape(pageUrl)), requestedUrl: pageUrl, statusCode: 200, finalUrl: pageUrl.endsWith('/about') ? pageUrl.replace('www.', '') : pageUrl });
+  const result = await go(org2, b, url, p);
+  expect(result.status).toBe('completed');
+  const stored = await run(result.runId);
+  expect(stored.pages.map((x) => [x.kind, x.status])).toEqual([['home', 'read'], ['about', 'redirected_offsite'], ['pricing', 'read']]);
+  expect(stored.seal.approved_hosts).toEqual([host]);
+  expect(stored.seal.pages.find((x) => x.kind === 'about')).toMatchObject({ status: 'redirected_offsite', final_url: `${url.replace('www.', '')}/about` });
+  expect((await findings(result.runId)).every((f) => !f.source_url.endsWith('/about'))).toBe(true);
 });

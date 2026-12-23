@@ -2609,9 +2609,11 @@ export type Database = {
           field_key: string
           id: string
           organization_id: string
+          page_sha256: string | null
           previous_value: string | null
           replaced_existing: boolean | null
           run_id: string
+          sealed: boolean
           source_url: string
           status: string
           suggested_value: string
@@ -2629,9 +2631,11 @@ export type Database = {
           field_key: string
           id?: string
           organization_id: string
+          page_sha256?: string | null
           previous_value?: string | null
           replaced_existing?: boolean | null
           run_id: string
+          sealed?: boolean
           source_url: string
           status?: string
           suggested_value: string
@@ -2648,9 +2652,11 @@ export type Database = {
           field_key?: string
           id?: string
           organization_id?: string
+          page_sha256?: string | null
           previous_value?: string | null
           replaced_existing?: boolean | null
           run_id?: string
+          sealed?: boolean
           source_url?: string
           status?: string
           suggested_value?: string
@@ -2686,6 +2692,7 @@ export type Database = {
           applied_value: string | null
           business_id: string
           created_at: string
+          evidence_origin: string
           evidence_snippet: string
           field_key: string
           finding_id: string
@@ -2705,6 +2712,7 @@ export type Database = {
           applied_value?: string | null
           business_id: string
           created_at?: string
+          evidence_origin?: string
           evidence_snippet: string
           field_key: string
           finding_id: string
@@ -2723,6 +2731,7 @@ export type Database = {
           applied_value?: string | null
           business_id?: string
           created_at?: string
+          evidence_origin?: string
           evidence_snippet?: string
           field_key?: string
           finding_id?: string
@@ -2782,6 +2791,9 @@ export type Database = {
           organization_id: string
           pages: NonNullable<Json>
           provider_mode: string
+          seal: NonNullable<Json>
+          seal_status: string
+          sealed_at: string | null
           stage: string
           started_at: string
           status: string
@@ -2805,6 +2817,9 @@ export type Database = {
           organization_id: string
           pages?: NonNullable<Json>
           provider_mode: string
+          seal?: NonNullable<Json>
+          seal_status?: string
+          sealed_at?: string | null
           stage?: string
           started_at?: string
           status?: string
@@ -2827,6 +2842,9 @@ export type Database = {
           organization_id?: string
           pages?: NonNullable<Json>
           provider_mode?: string
+          seal?: NonNullable<Json>
+          seal_status?: string
+          sealed_at?: string | null
           stage?: string
           started_at?: string
           status?: string
@@ -3612,6 +3630,24 @@ export type Database = {
         Returns: Json
       }
       d1_progress_discovery: {
+        Args: { p_pages: Json; p_run: string; p_stage: string }
+        Returns: boolean
+      }
+      d1_seal_discovery: {
+        Args: {
+          p_discarded: number
+          p_error_code: string
+          p_error_message: string
+          p_findings: Json
+          p_pages: Json
+          p_run: string
+          p_seal: Json
+          p_status: string
+          p_usage: Json
+        }
+        Returns: Json
+      }
+      d1_seal_progress: {
         Args: { p_pages: Json; p_run: string; p_stage: string }
         Returns: boolean
       }

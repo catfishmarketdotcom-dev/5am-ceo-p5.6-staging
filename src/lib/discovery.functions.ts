@@ -12,11 +12,11 @@ export const getDiscoveryState = createServerFn({ method: "GET" }).middleware([r
   if (!scope.business) return { mode, runs: [], findings: [], reviews: [], current: {} as Record<string, string> };
   const c = context.supabase;
   const [runs, findings, reviews] = await Promise.all([
-    c.from("org_discovery_runs").select("id,website_url,provider_mode,status,stage,error_code,error_message,pages,usage,findings_count,discarded_count,started_at,finished_at")
+    c.from("org_discovery_runs").select("id,website_url,provider_mode,status,stage,error_code,error_message,pages,usage,findings_count,discarded_count,started_at,finished_at,seal_status,sealed_at")
       .eq("organization_id", data.organizationId).eq("business_id", scope.business.id).order("created_at", { ascending: false }).limit(5),
-    c.from("org_discovery_findings").select("id,run_id,field_key,suggested_value,evidence_snippet,source_url,confidence,validation_status,status,applied_value,created_at")
+    c.from("org_discovery_findings").select("id,run_id,field_key,suggested_value,evidence_snippet,source_url,confidence,validation_status,status,applied_value,created_at,sealed")
       .eq("organization_id", data.organizationId).eq("business_id", scope.business.id).eq("status", "pending").order("created_at", { ascending: false }).order("id").limit(100),
-    c.from("org_discovery_reviews").select("id,finding_id,action,field_key,suggested_value,applied_value,previous_value,replaced_existing,source_url,note,created_at")
+    c.from("org_discovery_reviews").select("id,finding_id,action,field_key,suggested_value,applied_value,previous_value,replaced_existing,source_url,note,created_at,evidence_origin")
       .eq("organization_id", data.organizationId).eq("business_id", scope.business.id).order("created_at", { ascending: false }).order("id").limit(50),
   ]);
   if (runs.error || findings.error || reviews.error) throw new Error("Discovery records could not be read.");
@@ -46,7 +46,9 @@ export const startDiscovery = createServerFn({ method: "POST" }).middleware([req
     if (mode === "off") return { status: "failed", code: "NOT_ENABLED", message: discoveryMessages.NOT_ENABLED };
     const ports = fixtureDiscoveryPorts();
     const { runDiscovery } = await import("./discovery.server");
-    return runDiscovery(context.supabase, { organizationId: data.organizationId, businessId: scope.business.id }, data.url, ports);
+    // The caller's access was checked above. Results are sealed with the server's own client, which the signed-in person cannot use.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return runDiscovery(context.supabase, { organizationId: data.organizationId, businessId: scope.business.id }, data.url, ports, supabaseAdmin);
   });
 
 const decisionResult = z.discriminatedUnion("status", [
@@ -74,7 +76,7 @@ export const decideFinding = createServerFn({ method: "POST" }).middleware([requ
       p_finding: data.findingId, p_action: data.action, p_value: data.value ?? "", p_confirm_replace: data.confirmReplace, p_note: data.note ?? "",
     });
     if (decided.error) {
-      return { status: "error", message: decided.error.code === "22023" ? "That value cannot be saved. Check it is not empty or too long, and that the evidence was verified." : "Your role does not permit this decision, or the business is read-only." };
+      return { status: "error", message: decided.error.code === "22023" ? "That cannot be saved. Check the value is not empty or too long. Findings without verified, server-sealed evidence can only be edited or rejected." : "Your role does not permit this decision, or the business is read-only." };
     }
     const parsed = decisionResult.safeParse(decided.data);
     return parsed.success ? parsed.data : { status: "error", message: "The decision could not be confirmed. Reload and check the review history." };

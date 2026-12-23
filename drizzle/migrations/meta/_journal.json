@@ -71,6 +71,13 @@
       "when": 1797972943290,
       "tag": "0009_d1_website_discovery_fixture_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798000320805,
+      "tag": "0010_d4a_discovery_provenance_seal",
+      "breakpoints": true
     }
   ]
 }

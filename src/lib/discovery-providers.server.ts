@@ -1,5 +1,5 @@
-/** Staging-only fixture adapter and prepared (not enabled) website reader. Gemini selection and live execution await D4. */
-import { isPrivateAddress, sameSiteUrl, validateWebsiteUrl } from "./discovery";
+/** Staging-only fixture adapter and prepared (not enabled) website reader. Gemini selection and live execution await D4-B approval. */
+import { LIVE_APPROVED_HOSTS, hostApproved, isPrivateAddress, sameSiteUrl, validateWebsiteUrl } from "./discovery";
 import type { DiscoveryPorts } from "./discovery.server";
 
 export type DiscoveryMode = "fixture" | "off";
@@ -24,16 +24,18 @@ async function resolveHost(host: string): Promise<string[]> {
   return addresses;
 }
 
-async function fetchRobots(origin: string): ReturnType<DiscoveryPorts["fetchRobots"]> {
+/** Reads robots.txt without following redirects automatically: every hop is re-checked against the approved hosts and re-resolved. */
+async function fetchRobots(origin: string, approved: readonly string[]): ReturnType<DiscoveryPorts["fetchRobots"]> {
   let target = `${origin}/robots.txt`;
   for (let hop = 0; hop < 3; hop++) {
+    if (!hostApproved(target, approved)) return { status: "unavailable" };
+    const addresses = await resolveHost(new URL(target).hostname);
+    if (!addresses.length || addresses.some(isPrivateAddress)) return { status: "unavailable" };
     const response = await fetch(target, { redirect: "manual", headers: { "user-agent": "5amceo-discovery (robots check)" } });
     if (response.status >= 300 && response.status < 400) {
       const next = sameSiteUrl(`${origin}/`, response.headers.get("location") ?? "");
       const checked = next ? validateWebsiteUrl(next) : null;
       if (!next || !checked?.ok || !next.endsWith("/robots.txt")) return { status: "unavailable" };
-      const addresses = await resolveHost(checked.host);
-      if (!addresses.length || addresses.some(isPrivateAddress)) return { status: "unavailable" };
       target = next;
       continue;
     }
@@ -44,32 +46,50 @@ async function fetchRobots(origin: string): ReturnType<DiscoveryPorts["fetchRobo
   return { status: "unavailable" };
 }
 
+/** Fixed request options for one page read. Kept in one place so tests can prove exactly what would be sent. */
+export function scrapeRequestBody(url: string) {
+  return {
+    url, formats: ["markdown", "links"], onlyMainContent: true,
+    maxAge: 0, storeInCache: false, // always a fresh read; nothing reused from or added to the provider's cache
+    proxy: "basic", skipTlsVerification: false, blockAds: true, timeout: 30000,
+  };
+}
+
 /**
- * Prepared Firecrawl adapter, not called by the app during D1–D3.
- * D4 must supply a separately approved Gemini extraction adapter after fresh model/SDK verification.
+ * Prepared website reader for the approved Fuur.ai hosts only. NOT called by the app: live discovery stays blocked until D4-B approval.
+ * It cannot stop the remote reader following a redirect; it reports where the page ended up so the engine can discard anything off the approved hosts.
+ * D4-B must also supply a separately approved Gemini extraction adapter after fresh model verification.
  */
-export async function prepareLiveWebsiteReader(): Promise<Pick<DiscoveryPorts, "resolveHost" | "fetchRobots" | "scrape"> | null> {
+export async function prepareLiveWebsiteReader(): Promise<Pick<DiscoveryPorts, "resolveHost" | "fetchRobots" | "scrape" | "approvedHosts"> | null> {
   const firecrawlKey = process.env["FIRECRAWL_API_KEY"];
   if (!firecrawlKey) return null;
   // The project's verified Firecrawl connection is direct API mode. Never mix it with a connector gateway credential.
   if (!firecrawlKey.startsWith("fc-")) return null;
+  const approved: readonly string[] = LIVE_APPROVED_HOSTS;
   return {
-    resolveHost, fetchRobots,
+    approvedHosts: approved,
+    resolveHost,
+    fetchRobots: (origin) => fetchRobots(origin, approved),
     async scrape(url) {
+      if (!hostApproved(url, approved)) throw new Error("Address is not approved");
       const response = await fetch("https://api.firecrawl.dev/v2/scrape", {
         method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${firecrawlKey}` },
-        body: JSON.stringify({ url, formats: ["markdown", "links"], onlyMainContent: true }),
+        body: JSON.stringify(scrapeRequestBody(url)),
       });
       if (!response.ok) { console.error(`Website reader failed (${response.status}).`); throw new Error("Website could not be read"); }
       const body: unknown = await response.json();
       if (!body || typeof body !== "object" || !("success" in body) || body.success !== true || !("data" in body) || !body.data || typeof body.data !== "object") throw new Error("Website response did not match its contract");
       const data = body.data;
       const metadata = "metadata" in data && data.metadata && typeof data.metadata === "object" ? data.metadata : null;
-      const finalUrl = metadata && "sourceURL" in metadata && typeof metadata.sourceURL === "string" ? metadata.sourceURL : undefined;
+      // sourceURL is the address that was asked for; url is where the page ended up after redirects. Both are required.
+      const requestedUrl = metadata && "sourceURL" in metadata && typeof metadata.sourceURL === "string" ? metadata.sourceURL : undefined;
+      const finalUrl = metadata && "url" in metadata && typeof metadata.url === "string" ? metadata.url : undefined;
+      const statusCode = metadata && "statusCode" in metadata && typeof metadata.statusCode === "number" ? metadata.statusCode : undefined;
+      if (!requestedUrl || !finalUrl || statusCode === undefined) throw new Error("Website response did not identify the page");
       return {
         markdown: "markdown" in data && typeof data.markdown === "string" ? data.markdown : "",
         links: "links" in data && Array.isArray(data.links) ? data.links.filter((link): link is string => typeof link === "string") : [],
-        finalUrl,
+        finalUrl, requestedUrl, statusCode,
       };
     },
   };
