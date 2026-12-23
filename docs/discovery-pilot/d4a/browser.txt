@@ -1,0 +1,11 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+check 1 ok: signed into the synthetic demo tenant; discovery shows test mode
+check 2 ok: private address refused; fixture run completed with 8 evidence-backed findings
+check 3 ok: accepting into an empty field updated the Business Brain
+check 4 ok: replacement confirmation appeared; cancellation preserved the current value
+check 5 ok: explicit replacement applied and the prior value is in history
+check 6 ok: unverified quote could not be accepted; rejection left the field untouched
+check 7 ok: edited finding applied to the Business Brain
+check 8 ok: conflict resolved; competing value was set aside with history
+check 9 ok: accepted/edited/rejected/conflict decisions and review history survived reload
+check 10 ok: separate Fuur synthetic member sees its blank Business Brain, no demo findings or history, and test-only discovery

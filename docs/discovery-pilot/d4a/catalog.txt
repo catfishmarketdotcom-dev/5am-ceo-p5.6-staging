@@ -1,0 +1,74 @@
+== function privileges
+d1_decide_finding | f | t | {postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+d1_field_max | f | f | {postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+d1_finish_discovery | f | t | {postgres=X/postgres}
+d1_progress_discovery | f | t | {postgres=X/postgres}
+d1_reviews_immutable | f | f | {postgres=X/postgres,service_role=X/postgres}
+d1_seal_discovery | t | t | {postgres=X/postgres,service_role=X/postgres}
+d1_seal_progress | f | t | {postgres=X/postgres,service_role=X/postgres}
+d1_start_discovery | f | t | {postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+== effective execute (anon, authenticated, service_role)
+d1_decide_finding | f | t | t
+d1_field_max | f | t | t
+d1_finish_discovery | f | f | f
+d1_progress_discovery | f | f | f
+d1_reviews_immutable | f | f | t
+d1_seal_discovery | f | f | t
+d1_seal_progress | f | f | t
+d1_start_discovery | f | t | t
+== table privileges
+== rls
+org_discovery_findings | t
+org_discovery_reviews | t
+org_discovery_runs | t
+org_discovery_findings | Members read discovery findings | SELECT | {authenticated}
+org_discovery_reviews | Members read discovery reviews | SELECT | {authenticated}
+org_discovery_runs | Members read discovery runs | SELECT | {authenticated}
+== constraints
+org_discovery_runs | d1_discovery_fixture_only | CHECK ((provider_mode = 'fixture'::text))
+org_discovery_runs | org_discovery_runs_normalized_origin_check | CHECK ((normalized_origin ~ '^https://[a-z0-9.-]{4,253}$'::text))
+org_discovery_runs | org_discovery_runs_seal_check | CHECK (((jsonb_typeof(seal) = 'object'::text) AND (pg_column_size(seal) <= 32768)))
+org_discovery_runs | org_discovery_runs_seal_status_check | CHECK ((seal_status = ANY (ARRAY['unsealed'::text, 'sealed'::text])))
+org_discovery_runs | org_discovery_runs_sealed | CHECK (((seal_status = 'sealed'::text) = (sealed_at IS NOT NULL)))
+org_discovery_findings | org_discovery_findings_sealed | CHECK (((NOT sealed) OR (page_sha256 IS NOT NULL)))
+org_discovery_reviews | org_discovery_reviews_evidence_origin_check | CHECK ((evidence_origin = ANY (ARRAY['sealed_provider'::text, 'founder_edit'::text, 'unsealed'::text])))
+== triggers on discovery tables
+org_discovery_reviews | d1_reviews_immutable | DELETE,UPDATE
+org_discovery_runs | timestamp_updated | UPDATE
+org_discovery_runs | zz_p3_business_guard | INSERT
+== seal state
+fixture | sealed | completed | 11
+fixture | sealed | failed | 14
+fixture | sealed | no_findings | 19
+fixture | unsealed | completed | 39
+fixture | unsealed | failed | 71
+fixture | unsealed | no_findings | 59
+fixture | unsealed | running | 1
+f | accepted | 29
+f | edited | 8
+f | pending | 170
+f | rejected | 9
+f | superseded | 11
+t | accepted | 8
+t | edited | 3
+t | pending | 44
+t | rejected | 2
+t | superseded | 3
+founder_edit | edited | 3
+sealed_provider | accepted | 8
+sealed_provider | rejected | 2
+sealed_provider | superseded | 3
+unsealed | accepted | 29
+unsealed | edited | 8
+unsealed | rejected | 9
+unsealed | superseded | 11
+== integrity: sealed findings must match a sealed read page; sealed runs must have sealed_by=server
+0
+0
+0
+== invariants
+live_runs | 0
+running_runs | 1
+fuur_runs | 0
+fuur_findings | 0
+fuur_brain_nonempty_fields | 0

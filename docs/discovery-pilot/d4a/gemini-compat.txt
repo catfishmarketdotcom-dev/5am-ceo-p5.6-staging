@@ -1,0 +1,14 @@
+bun test v1.4.5 (a7733435c)
+
+gemini-compat.test.js:
+(pass) request encoding: streaming chat completions, the output-token field and usage reporting are sent as written, for each candidate model [2.79ms]
+(pass) an answer cut off by the output limit is reported as finish_reason "length" with its usage [0.34ms]
+(pass) FINDING: a stream that simply stops raises no error, and missing usage is silent — the caller must require a normal finish [0.34ms]
+error classes for synthetic bodies: {"400":"RequestRejectedError","401":"OperationFailedError","402":"OperationFailedError","403":"PermissionDeniedError","404":"RequestRejectedError","429":"RateLimitError","500":"OperationFailedError","503":"OperationFailedError"}
+(pass) failures surface as GatewayError: error frame in the stream, malformed frame, HTTP errors and a dropped connection [2.56ms]
+(pass) an inference request that fails with a server error is not replayed automatically, even with the default retry settings [0.31ms]
+
+ 5 pass
+ 0 fail
+ 41 expect() calls
+Ran 5 tests across 1 file. [12.00ms]

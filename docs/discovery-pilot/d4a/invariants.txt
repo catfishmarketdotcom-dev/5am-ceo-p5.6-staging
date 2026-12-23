@@ -1,0 +1,24 @@
+== table privileges (select, insert, update, delete) per role
+org_discovery_findings | anon | f | f | f | f
+org_discovery_findings | authenticated | t | f | f | f
+org_discovery_findings | service_role | t | f | f | f
+org_discovery_reviews | anon | f | f | f | f
+org_discovery_reviews | authenticated | t | f | f | f
+org_discovery_reviews | service_role | t | f | f | f
+org_discovery_runs | anon | f | f | f | f
+org_discovery_runs | authenticated | t | f | f | f
+org_discovery_runs | service_role | t | f | f | f
+== automation and agent invariants
+automation_control | {"id": true, "updated_at": "2026-11-26T19:39:24.406848+00:00", "dispatch_mode": "legacy", "updated_reason": "p56rmx6dpk1j finally-block legacy restoration"}
+agent_executions | 0
+org_agent_execution_attempts | 0
+agent_execution_attempts | 0
+n8n_events | 0
+n8n_workflow_executions | 0
+automation_deliveries | 0
+automation_delivery_attempts | 0
+automation_events | 0
+automation_workflow_runs | 0
+ERROR:  permission denied for schema cron
+LINE 1: select 'cron_jobs', count(*) from cron.job;
+                                          ^

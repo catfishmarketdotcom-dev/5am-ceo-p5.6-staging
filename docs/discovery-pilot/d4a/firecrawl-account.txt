@@ -1,0 +1,12 @@
+== GET /v2/team/credit-usage
+{"success":true,"data":{"remainingCredits":198536,"planCredits":1000,"billingPeriodStart":"2026-12-07T08:29:57.886Z","billingPeriodEnd":"2027-01-07T08:29:57.886Z"}}
+HTTP 200
+== GET /v2/team/token-usage
+{"success":true,"data":{"remainingTokens":2978040,"planTokens":15000,"billingPeriodStart":"2026-12-07T08:29:57.886Z","billingPeriodEnd":"2027-01-07T08:29:57.886Z"}}
+HTTP 200
+== GET /v2/team/queue-status
+{"success":true,"jobsInQueue":0,"activeJobsInQueue":0,"waitingJobsInQueue":0,"maxConcurrency":2,"mostRecentSuccess":null}
+HTTP 200
+== GET /v2/team/credit-usage/historical
+{"success":true,"periods":[{"startDate":"2026-09-01T00:00:00.000Z","endDate":"2026-10-01T00:00:00.000Z","creditsUsed":0},{"startDate":"2026-10-01T00:00:00.000Z","endDate":"2026-11-01T00:00:00.000Z","creditsUsed":0},{"startDate":"2026-11-01T00:00:00.000Z","endDate":"2026-12-01T00:00:00.000Z","creditsUsed":20},{"startDate":"2026-12-01T00:00:00.000Z","endDate":null,"creditsUsed":2420}]}
+HTTP 200

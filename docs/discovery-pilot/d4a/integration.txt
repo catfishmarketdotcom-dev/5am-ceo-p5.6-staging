@@ -1,0 +1,27 @@
+bun test v1.4.5 (a7733435c)
+
+scripts/discovery-pilot/integration.test.js:
+(pass) invalid and private addresses are refused before anything is recorded or contacted [182.56ms]
+(pass) a public name that resolves to a private address is stopped before any page is read [231.44ms]
+(pass) robots.txt is respected: a disallowed home page or unreadable rules stop the run; a disallowed page is skipped [701.66ms]
+(pass) a full run reads three pages, calls the AI once and stores evidence-checked findings with usage [482.52ms]
+(pass) a repeat of the same website straight away is refused as a duplicate without contacting anything [78.10ms]
+(pass) two simultaneous starts for one business produce exactly one run [2370.10ms]
+(pass) an AI answer that breaks the contract fails the run, saves no finding and keeps the measured usage [857.18ms]
+(pass) provider failures: a page read is retried once, a dead site and a failed AI call end in clear failed states, and a retry is allowed [559.30ms]
+(pass) per-run usage ceiling: page reads never exceed five attempts [261.80ms]
+(pass) review: accept, replacement confirmation, reject, edit, unverified evidence, conflicts and repeat decisions [868.94ms]
+(pass) tenant isolation: other organisations, the Fuur tenant and signed-out callers see and change nothing [1749.89ms]
+(pass) access rules: members cannot write the tables directly, a viewer can read but not run or decide, history cannot be altered [698.21ms]
+(pass) rollback: a result with one bad finding saves nothing and leaves the run open to be closed cleanly [1173.46ms]
+(pass) daily usage limit: the sixth run for a business in 24 hours is refused without contacting anything [494.95ms]
+(pass) organisation daily ceiling is atomic across different businesses [2601.83ms]
+(pass) two conflicting approvals at once do not deadlock or apply both values [610.16ms]
+(pass) the database refuses a live-labelled run even if a caller bypasses the app [197.71ms]
+(pass) provenance: only the server can seal; an operator cannot forge verified evidence; incomplete seals are refused; unsealed results cannot be accepted [2845.10ms]
+(pass) approved-host boundary: only the fixed hosts are read; anything else is refused before a run exists [319.52ms]
+
+ 19 pass
+ 0 fail
+ 304 expect() calls
+Ran 19 tests across 1 file. [18.13s]
