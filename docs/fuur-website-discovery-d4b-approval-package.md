@@ -7,7 +7,7 @@ Prepared 23 December 2026. Staging project `2d22bf86-bb54-4300-95a6-88a10c2c236a
 **D4-B is NOT STARTED and NOT AUTHORISED by this document.** It asks the owner to approve, decline or amend one live staging run. Two items below are open and cannot be closed by engineering:
 
 - **Fuur.ai terms: permission NOT CONFIRMED.** The indexed copy of the terms does not grant automated reading and contains wording that restricts use. See section 4.
-- **Firecrawl automatic top-up and card settings: NOT INSPECTABLE from here.** Only the Firecrawl dashboard shows them. See section 2.
+- **Firecrawl dashboard findings now recorded from owner screenshots.** No card shown; PAYG off; displayed Default key has no limit. Monthly cap value and linkage to this project's connection remain unverified. See section 2 and the final-readiness addendum.
 
 ## What was and was not done for this package
 
@@ -42,6 +42,8 @@ Limits, stated plainly:
 4. No contractual guarantee was reviewed. Firecrawl's Trust Center and penetration-test reports were not requested.
 
 ## 2. Firecrawl automatic top-up and billing settings
+
+**Screenshot update, recorded 23 December 2026:** Owner uploads show Payment method **None**, PAYG **off**, Free **$0/month**, **No active subscription**, and Default API key **Full access / No limit / Never expires**, last used Dec 23. No numeric monthly PAYG cap is visible: inactive PAYG is not evidence of a zero cap. Dashboard billing balance is **1,025**, unlike the historical API balance below; the difference and dashboard account/key linkage to this project's connection are not independently confirmed. No settings changed. This supersedes the original dashboard-inspection request and UNKNOWN labels for the displayed card, toggle and key limit, not the other risks. Full evidence and qualified R6 status: [final-readiness screenshot record](fuur-website-discovery-d4b-final-readiness-verification.md#firecrawl-screenshot-record--23-december-2026-recorded-at-owners-1809-utc-request).
 
 **Inspected (read-only account endpoints, `firecrawl-account.txt`):**
 
@@ -154,7 +156,7 @@ The model is **recommended, not selected**. No adapter exists in the app.
 | C3 | Firecrawl credits for one run | expected 3, at most 5 | ESTIMATE | App limits: 3 pages, 5 attempts; robots.txt is read by the app, not Firecrawl |
 | C4 | Firecrawl balance | 198,366 credits | VERIFIED | Account read 10:49 UTC |
 | C5 | Money value of a Firecrawl credit | 0.002 USD list (pay-as-you-go) → at most 0.01 USD for the run | ESTIMATE | Published rate; what this account actually pays is unknown |
-| C6 | Firecrawl card, auto top-up, monthly limit, key limit | — | UNKNOWN | Dashboard only (section 2) |
+| C6 | Firecrawl card, auto top-up, monthly limit, key limit | No card shown; PAYG off; Default key no limit; monthly cap not shown | SCREENSHOT VERIFIED / PARTLY UNKNOWN | Section 2 update; dashboard-to-connection linkage not confirmed |
 | C7 | Gemini 3.8 Flash token prices | 0.000003 in / 0.000015 out, credits | VERIFIED (catalogue) | Section 5 |
 | C8 | AI cost, expected | about 0.05 credits | ESTIMATE | Token counts assumed |
 | C9 | AI cost at the app's ceilings | 0.151 credits | ESTIMATE (arithmetic on verified prices) | Ceilings are checked after the response |
@@ -177,7 +179,7 @@ The model is **recommended, not selected**. No adapter exists in the app.
 | R3 | Remote fetch reaches an unintended address | Low / medium | Firecrawl documented protections; fixed host list; final-address check | DOCUMENTED, NOT VERIFIED |
 | R4 | Redirect to another public site | Low / low | Page discarded | Depends on provider-reported address; NOT VERIFIED |
 | R5 | Firecrawl response differs from the documented shape | Medium / low | Strict parsing; run fails closed with usage kept | NOT VERIFIED |
-| R6 | Unexpected Firecrawl charge or top-up | Low / low | Balance far above zero; owner dashboard check | Settings UNKNOWN |
+| R6 | Unexpected Firecrawl charge or top-up | Low / low | Screenshots show no card and PAYG off; no settings changed | PARTIALLY RESOLVED — dashboard account/key linkage and numeric monthly cap unverified; key uncapped |
 | R7 | Run cost cannot be isolated on the shared Firecrawl account | High / low | Use the activity list, not the balance difference | Accepted limitation |
 | R8 | AI request rejected, truncated or without a normal finish | Medium / low | Run fails; nothing saved as findings; no automatic repeat | NOT VERIFIED |
 | R9 | Output limit not honoured | Low / low | Post-check fails the run; project limit pauses further use | Cost bounded near 1.1 credits, not prevented |
@@ -253,7 +255,7 @@ Everything below is a **design awaiting approval**. Nothing in it has been built
 |---|---|
 | 1. Firecrawl network protections | DOCUMENTED from provider source; NOT VERIFIED by test |
 | 2. Firecrawl balance and activity | VERIFIED |
-| 2. Firecrawl auto top-up, card, limits | NOT INSPECTABLE — owner dashboard check required |
+| 2. Firecrawl auto top-up, card, limits | SCREENSHOT FINDINGS RECORDED — no card shown, PAYG off, key no limit; monthly cap and connection linkage unverified |
 | 3. Lovable AI limit identified | PASS — 1 credit daily, with stated limits; not yet set |
 | 4. Fuur.ai terms permit the read | **NOT CONFIRMED** |
 | 5. Gemini 3.8 Flash in catalogue | PASS (listing); inference NOT VERIFIED |

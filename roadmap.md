@@ -140,6 +140,8 @@ P5.6 NOT ACCEPTED. Production cutover HOLD.
 - [x] D4-A: server-only evidence sealing, fixed Fuur.ai host boundary, read-only provider/model checks, cost assessment and regressions — docs/fuur-website-discovery-d4a-preflight-report.md
 - [x] D4-B approval package (documentation and read-only checks only) — docs/fuur-website-discovery-d4b-approval-package.md
 - [x] Save D4-B final readiness audit — docs/fuur-website-discovery-d4b-final-readiness-verification.md; NOT READY, execution remains unauthorised
-- [ ] D4-B single live staging run — NOT AUTHORISED; waits on owner approval, Fuur.ai permission (not confirmed) and the Firecrawl dashboard check
+- [x] Record Firecrawl billing screenshots — no card shown, PAYG off, Default key no limit; numeric monthly cap and connection linkage unverified; final-readiness addendum records qualifications.
+- [ ] Set Lovable AI daily spending limit — pending owner/admin action; no setting changed.
+- [ ] D4-B single live staging run — NOT AUTHORISED; waits on owner approval, permission/processor scope, AI limit, model/risk approval and single-run safeguards; Firecrawl connection linkage remains unverified.
 
 Stage 3.2 execution and production cutover HOLD; dispatch LEGACY; P5.6 NOT ACCEPTED; B3 NOT STARTED.

@@ -9,6 +9,8 @@
 
 **NOT READY — BLOCKING ITEMS REMAIN**
 
+**23 December 2026 screenshot update:** Firecrawl dashboard inspection is now recorded in the addendum below. It supersedes the earlier statements that those dashboard values have not been inspected; it does not supersede the other audit findings or authorise execution.
+
 ---
 
 ### B. Verification matrix
@@ -151,3 +153,30 @@ Migrations added/applied: none. Application, dependency, schema and configuratio
 Repository evidence: the preceding audit's tool results in the conversation; supporting D4-B files under `docs/discovery-pilot/d4b/`; `docs/fuur-website-discovery-d4b-approval-package.md`; the owner's uploaded final-readiness brief. The older D4-B evidence files are historical captures and are not relabelled as fresh audit captures.
 
 Acceptance: **REPORT SAVED; D4-B NOT READY AND NOT AUTHORISED**. This save grants no execution, model selection, activation or production approval. All operational holds and the fixture-only constraint remain unchanged by this documentation-only operation.
+
+### Firecrawl screenshot record — 23 December 2026, recorded at owner's 18:09 UTC request
+
+Evidence: owner-provided `image-2.png` (Billing) and `image-4.png` (API keys), inspected directly from the conversation uploads. Capture time is not independently known. Original screenshots remain in the conversation; no images, credentials or payment data were copied into the repository or uploaded elsewhere.
+
+| Check | Screenshot finding | Qualification |
+|---|---|---|
+| Payment card | Payment method **None**, with **Add a card** | No card is shown for the displayed account. |
+| Automatic top-up | Pay-as-you-go toggle **off**; **No credit purchases yet** | Recorded as displayed, without changing the toggle. |
+| Monthly spending cap | Free plan, **$0/month**, **No active subscription**, 1,000 credits/month; no PAYG cap value shown | PAYG is inactive. A numeric monthly cap is **NOT VERIFIED**; do not report it as zero or unlimited. |
+| API-key limit | **Default**, **Full access**, **No limit**, **Never expires**, last used **Dec 23, 2026** | The displayed key has no credit cap; no key value is reproduced. The screenshot alone does not prove it is the key used by this project's connection. |
+
+Billing displays **1,025** remaining credits, **of 1,000**, resetting Jan 7. The earlier API capture recorded **198,366**. The difference is **UNEXPLAINED**; no bonus-credit, synchronisation or account-identity explanation is assumed. Linkage between the displayed dashboard account/key and this project's connection has not been independently confirmed.
+
+**Step 1 acceptance: DASHBOARD INSPECTION RECORDED.** The displayed account shows no payment card and PAYG off, but this is not a blanket declaration of “no billing risk”. R6 is now **partially resolved**: screenshot settings are recorded, while account/key linkage and a numeric monthly cap remain unverified. The uncapped key can consume available credits; the shared-account attribution limitation (R7) remains. No spending control was set.
+
+| Step | Action | Status |
+|---|---|---|
+| 1 | Inspect Firecrawl billing controls | Complete — screenshot findings recorded with qualifications above |
+| 2 | Set Lovable AI daily spending limit | Pending — not performed by this record |
+| 3 | Confirm Gemini model and processing risks | Pending — no fresh catalogue or inference check |
+| 4 | Finalise one-run safeguards | Pending — no enabling change |
+| 5 | Authorise one controlled live discovery run | NOT AUTHORISED |
+
+This addendum supersedes the dashboard-inspection action in sections B, D and H and the “billing settings unread” description of R6 in sections F and the audit summary. All other blockers remain, including permission/processor scope, the AI limit, model/risk approval and single-use safeguards. No contact with Fuur.ai or its CEO was made.
+
+Files changed for this recording: this report, `docs/fuur-website-discovery-d4b-approval-package.md`, `docs/phase-acceptance.md`, and `roadmap.md`. Migrations, app changes, dependency changes and settings changes: **none**. Checks: screenshot-to-record comparison and documentation-only diff review; no runtime tests or fresh external/database checks were performed, and no runtime result is claimed. Acceptance: **FINDINGS RECORDED; D4-B NOT READY AND NOT AUTHORISED**. Production, Stage 3.2 and cutover remain HOLD; dispatch LEGACY; P5.6 NOT ACCEPTED; B3 NOT STARTED. The fixture-only constraint is untouched by this documentation operation.
