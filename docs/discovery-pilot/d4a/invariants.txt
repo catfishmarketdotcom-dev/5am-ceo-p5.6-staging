@@ -22,3 +22,10 @@ automation_workflow_runs | 0
 ERROR:  permission denied for schema cron
 LINE 1: select 'cron_jobs', count(*) from cron.job;
                                           ^
+running | 0
+live | 0
+fuur_runs | 0
+dispatch | legacy
+agent_exec | 0
+n8n_events | 0
+fixture_constraint | 1

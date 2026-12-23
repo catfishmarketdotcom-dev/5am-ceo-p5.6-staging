@@ -1,0 +1,12 @@
+bun test v1.4.5 (a7733435c)
+
+scripts/discovery-pilot/expiry.test.js:
+expiry: run started; waiting once for its four-minute lease
+expiry: stale closed, late output discarded, usage preserved, recovery completed
+(pass) stale run is closed; a late result saves no finding but keeps usage; the business can recover [246740.10ms]
+
+ 1 pass
+ 0 fail
+ 9 expect() calls
+Ran 1 test across 1 file. [246.76s]
+exit 0
