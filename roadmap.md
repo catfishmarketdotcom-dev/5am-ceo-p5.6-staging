@@ -139,6 +139,7 @@ P5.6 NOT ACCEPTED. Production cutover HOLD.
 - [x] Record evidence, exact changes and D4 readiness procedure; commit D1–D3.
 - [x] D4-A: server-only evidence sealing, fixed Fuur.ai host boundary, read-only provider/model checks, cost assessment and regressions — docs/fuur-website-discovery-d4a-preflight-report.md
 - [x] D4-B approval package (documentation and read-only checks only) — docs/fuur-website-discovery-d4b-approval-package.md
+- [x] Save D4-B final readiness audit — docs/fuur-website-discovery-d4b-final-readiness-verification.md; NOT READY, execution remains unauthorised
 - [ ] D4-B single live staging run — NOT AUTHORISED; waits on owner approval, Fuur.ai permission (not confirmed) and the Firecrawl dashboard check
 
 Stage 3.2 execution and production cutover HOLD; dispatch LEGACY; P5.6 NOT ACCEPTED; B3 NOT STARTED.

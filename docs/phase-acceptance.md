@@ -17,6 +17,8 @@ Every phase must close with an evidence-backed report in this repository. A comp
 | Fuur Website Discovery D4-A preflight (separate staging workstream) | [preflight report](fuur-website-discovery-d4a-preflight-report.md) | COMPLETE WITH NOT-VERIFIED ITEMS — server-only evidence sealing and approved-host boundary verified in staging with mocked providers; live DNS/redirect/scrape/inference/cost NOT VERIFIED | D4-B not authorised: owner model choice, spend limits, enabling change and risk acceptance outstanding |
 | Fuur Website Discovery D4-B approval package (separate staging workstream) | [approval package](fuur-website-discovery-d4b-approval-package.md) | PACKAGE DELIVERED, D4-B NOT AUTHORISED — read-only checks only; Fuur.ai terms permission NOT CONFIRMED; Firecrawl top-up and card settings NOT INSPECTABLE (owner dashboard check); Gemini 3.8 Flash listed, inference NOT VERIFIED; live discovery remains blocked |
 
+| Fuur Website Discovery D4-B final readiness audit | [final readiness verification](fuur-website-discovery-d4b-final-readiness-verification.md) | NOT READY — BLOCKING ITEMS REMAIN; documentation-only save of the 23 December read-only audit | Permission evidence/scope, Firecrawl dashboard billing checks, project AI limit, adapter/single-use controls and explicit owner approval; all holds preserved |
+
 Update this register when a phase closes or its acceptance changes. Do not mark unstarted phases accepted or infer project-wide completion from one phase's results.
 
 ## Required closing report
