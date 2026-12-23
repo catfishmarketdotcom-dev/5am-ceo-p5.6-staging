@@ -138,7 +138,7 @@ P5.6 NOT ACCEPTED. Production cutover HOLD.
 - [x] Exercise the full review workflow in the running staging app with synthetic fixtures.
 - [x] Record evidence, exact changes and D4 readiness procedure; commit D1–D3.
 - [x] D4-A: server-only evidence sealing, fixed Fuur.ai host boundary, read-only provider/model checks, cost assessment and regressions — docs/fuur-website-discovery-d4a-preflight-report.md
-- [ ] D4-B: owner chooses the Gemini model and spend limits, approves the enabling change — waits on owner review of the D4-A report.
-- [ ] D4-B: single live Fuur.ai staging crawl — waits on separate owner approval; not authorised.
+- [x] D4-B approval package (documentation and read-only checks only) — docs/fuur-website-discovery-d4b-approval-package.md
+- [ ] D4-B single live staging run — NOT AUTHORISED; waits on owner approval, Fuur.ai permission (not confirmed) and the Firecrawl dashboard check
 
 Stage 3.2 execution and production cutover HOLD; dispatch LEGACY; P5.6 NOT ACCEPTED; B3 NOT STARTED.

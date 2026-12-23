@@ -1,0 +1,14 @@
+read 2026-12-23 10:50:10 UTC (read-only SQL, staging ycfgrzuiyebmnwksnekl)
+runs in progress | 0
+runs by provider mode | fixture 215, live 0
+runs for fuur.ai origin | 0
+d1_discovery_fixture_only | CHECK ((provider_mode = 'fixture'::text))
+dispatch_mode | legacy
+agent_executions | 0
+n8n_events | 0
+automation_deliveries | 0
+git HEAD before this package | 811ea51279eb9656a1c2d9b0b47f5696fa79f77d (clean tree)
+app gate | discoveryMode() returns only "fixture" or "off"; no Gemini adapter present
+Lovable workspace auto top-up | disabled, never set up
+Lovable usage limits configured | none
+Lovable AI usage, this project, period from 2026-12-20 | 0.00 credits

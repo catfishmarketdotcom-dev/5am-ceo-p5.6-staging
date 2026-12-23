@@ -1,0 +1,17 @@
+Read-only Firecrawl account endpoints (no credits charged, no scrape). Key format: direct (fc-).
+== GET /v2/team/credit-usage
+{"success":true,"data":{"remainingCredits":198366,"planCredits":1000,"billingPeriodStart":"2026-12-07T08:29:57.886Z","billingPeriodEnd":"2027-01-07T08:29:57.886Z"}}
+HTTP 200
+== GET /v2/team/queue-status
+{"success":true,"jobsInQueue":0,"activeJobsInQueue":0,"waitingJobsInQueue":0,"maxConcurrency":2,"mostRecentSuccess":null}
+HTTP 200
+== GET /v2/team/credit-usage/historical
+{"success":true,"periods":[{"startDate":"2026-09-01T00:00:00.000Z","endDate":"2026-10-01T00:00:00.000Z","creditsUsed":0},{"startDate":"2026-10-01T00:00:00.000Z","endDate":"2026-11-01T00:00:00.000Z","creditsUsed":0},{"startDate":"2026-11-01T00:00:00.000Z","endDate":"2026-12-01T00:00:00.000Z","creditsUsed":20},{"startDate":"2026-12-01T00:00:00.000Z","endDate":null,"creditsUsed":2590}]}
+HTTP 200
+2026-12-23T10:49:03Z
+
+== GET /v2/team/activity?limit=100 (HTTP 200) — summary only, targets not recorded here
+rows: 94; endpoints: search=94, scrape=0; rows whose target mentions fuur: 0; created 2026-12-23 04:00:01 to 05:47:46 UTC; fields: api_version, created_at, endpoint, id, target (no credit amount)
+
+== comparison with D4-A read earlier the same day
+remainingCredits 198536 -> 198366 (-170); December creditsUsed 2420 -> 2590 (+170); discovery runs in between: fixture only, 0 live
