@@ -21,7 +21,7 @@ A successful later D4-B crawl would only show that discovery works against Fuur.
 
 Base: `0917c2a0af4309567f5dfbccf8fd773219e193a0` (D1–D3 readiness).
 
-Implementation commit: **`123842dc365c896ba5b18488e66342a8c9026bf2`**. This report, its evidence folder, the acceptance register and the task list are saved in the following documentation commit, whose SHA is given in the closing chat message and by `git log -1`.
+Implementation commit: **`123842dc365c896ba5b18488e66342a8c9026bf2`**. This report, its evidence folder, the acceptance register and the task list are saved in the following documentation commit, after it (`24ba1bd`, an automatic save, then the final ones shown by `git log` and named in the closing chat message).
 
 | File | Change |
 |---|---|
@@ -173,7 +173,7 @@ All on 2026-12-23. Evidence: `docs/discovery-pilot/d4a/`.
 |---|---|---|
 | Discovery unit suites (rules + engine, real network forbidden) | **52 passed, 0 failed, 245 assertions** | `unit.txt` |
 | Staging integration (real staging database, sign-in and access rules; providers mocked) | **19 passed, 0 failed, 304 assertions** | `integration.txt` |
-| Real four-minute lease expiry and recovery, sealed by the server | see `expiry.txt` | Started in this session; result recorded in the file and in the closing message |
+| Real four-minute lease expiry and recovery, sealed by the server | **1 passed, 0 failed, 9 assertions** | `expiry.txt` (copied from the run's completion notice; the temporary log was cleared by a sandbox restart) |
 | Running app, 1280×1800, synthetic demo and Fuur identities | **10 checks passed** | `browser.txt` |
 | AI SDK offline compatibility probe | **5 passed, 0 failed, 41 assertions** | `gemini-compat.txt` |
 | Protected B1 (kernel network fence) | **41 passed, 0 failed** | `b1.txt` |
@@ -186,7 +186,7 @@ All on 2026-12-23. Evidence: `docs/discovery-pilot/d4a/`.
 |---|---|
 | Tenant isolation | **PASS** — other organisations, the Fuur member, a viewer and signed-out callers read and change nothing; Fuur tenant has 0 runs, 0 findings, 0 filled Brain fields |
 | RLS and write restrictions | **PASS** — RLS on all three tables; SELECT only; direct writes refused, including by the service role on history |
-| Concurrency and lease recovery | **PASS** — simultaneous starts, organisation quota, conflicting approvals; lease expiry per `expiry.txt` |
+| Concurrency and lease recovery | **PASS** — simultaneous starts, organisation quota, conflicting approvals; stale run closed, late result discarded, usage kept, recovery completed |
 | Provider failure handling | **PASS (mocked)** — retry once, dead site, failed AI, malformed answer, cut-off answer, attempt ceiling |
 | Evidence rejection | **PASS** — missing quote, unread page, unfound quote, conflicts, mismatched fingerprint, forged seal |
 | No live-provider execution | **PASS** — 0 runs with a mode other than `fixture`; live-labelled start refused by the database (`23514`) |
