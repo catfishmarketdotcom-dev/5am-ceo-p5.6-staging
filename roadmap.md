@@ -146,4 +146,4 @@ P5.6 NOT ACCEPTED. Production cutover HOLD.
 - [ ] D4-B single live staging run — NOT AUTHORISED; waits on owner approval, permission/processor scope, AI limit, model/risk approval and single-run safeguards; Firecrawl connection linkage remains unverified.
 
 Stage 3.2 execution and production cutover HOLD; dispatch LEGACY; P5.6 NOT ACCEPTED; B3 NOT STARTED.
-\n- D4-B Step 3 (Gemini and processing risks): read-only report saved in `docs/fuur-website-discovery-d4b-step3-gemini-processing-report.md`; six owner decisions open (AI app context, training setting, past-due plan, processor scope, Firecrawl logs, model). Live run NOT AUTHORISED.
+- D4-B Step 3 (Gemini and processing risks): read-only report saved in `docs/fuur-website-discovery-d4b-step3-gemini-processing-report.md`; six owner decisions open (AI app context, training setting, past-due plan, processor scope, Firecrawl logs, model). Live run NOT AUTHORISED.
