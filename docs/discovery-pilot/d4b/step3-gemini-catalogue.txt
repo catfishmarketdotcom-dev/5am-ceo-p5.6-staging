@@ -1,0 +1,158 @@
+GET https://ai.gateway.lovable.dev/v1/models (catalogue list only; no inference)
+read 2026-12-24 ~06:10 UTC; 78 models listed; workspace_models=included
+
+== google/gemini-3.8-flash (full entry)
+{
+ "premium_output_modalities": [],
+ "id": "google/gemini-3.8-flash",
+ "object": "model",
+ "created": 1788739200,
+ "released": 1788307200,
+ "expiration_date": null,
+ "deprecated": false,
+ "replaced_by": null,
+ "owned_by": "google",
+ "name": "Gemini 3.8 Flash",
+ "description": "Latest-generation Gemini Flash model for fast coding, reasoning, and agentic workflows.",
+ "context_window": 1048576,
+ "max_tokens": 65536,
+ "modalities": {
+  "input": [
+   "text",
+   "image",
+   "audio",
+   "video"
+  ],
+  "output": [
+   "text",
+   "search"
+  ]
+ },
+ "supported_surfaces": [
+  "chat-completions"
+ ],
+ "pricing": {
+  "cost_currency": "credits",
+  "input": {
+   "audio": {
+    "tiers": [
+     {
+      "cost": "0.000003",
+      "min": 0
+     }
+    ]
+   },
+   "image": {
+    "billed_as": "text"
+   },
+   "text": {
+    "tiers": [
+     {
+      "cost": "0.000003",
+      "min": 0
+     }
+    ],
+    "cache_read": {
+     "tiers": [
+      {
+       "cost": "0.0000003",
+       "min": 0
+      }
+     ]
+    }
+   },
+   "video": {
+    "tiers": [
+     {
+      "cost": "0.000003",
+      "min": 0
+     }
+    ]
+   }
+  },
+  "output": {
+   "search": {
+    "tiers": [
+     {
+      "cost": "0.056",
+      "min": 0
+     }
+    ],
+    "unit": "request"
+   },
+   "text": {
+    "tiers": [
+     {
+      "cost": "0.000015",
+      "min": 0
+     }
+    ]
+   }
+  },
+  "service_tiers": {
+   "priority": {
+    "input": {
+     "audio": {
+      "tiers": [
+       {
+        "cost": "0.0000054",
+        "min": 0
+       }
+      ]
+     },
+     "image": {
+      "billed_as": "text"
+     },
+     "text": {
+      "tiers": [
+       {
+        "cost": "0.0000054",
+        "min": 0
+       }
+      ],
+      "cache_read": {
+       "tiers": [
+        {
+         "cost": "0.00000054",
+         "min": 0
+        }
+       ]
+      }
+     },
+     "video": {
+      "tiers": [
+       {
+        "cost": "0.0000054",
+        "min": 0
+       }
+      ]
+     }
+    },
+    "output": {
+     "search": {
+      "tiers": [
+       {
+        "cost": "0.056",
+        "min": 0
+       }
+      ],
+      "unit": "request"
+     },
+     "text": {
+      "tiers": [
+       {
+        "cost": "0.000027",
+        "min": 0
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "data_retention": "provider_retained",
+ "data_retention_by_surface": {
+  "chat-completions": "zero",
+  "interactions": "provider_retained"
+ }
+}

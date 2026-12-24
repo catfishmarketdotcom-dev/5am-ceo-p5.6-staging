@@ -208,3 +208,7 @@ Qualifications:
 Remaining blockers are unchanged: permission and processor scope (R1, R13), model and residual-risk approval, and the single-use safeguards (R14). No external provider was contacted, no setting was changed from this project, and no run is authorised. Stage 3.2 hold, cutover HOLD, dispatch LEGACY, P5.6 NOT ACCEPTED, B3 NOT STARTED and the fixture-only constraint are unchanged.
 
 Acceptance: **STEP 2 RECORDED; D4-B STILL NOT READY AND NOT AUTHORISED.**
+\n
+## Addendum — Step 3 (24 December 2026)
+
+Step 3 findings are in `docs/fuur-website-discovery-d4b-step3-gemini-processing-report.md`. It corrects this report's "zero retention" wording for the Gemini path: that applies to Google only; Lovable keeps the full request and response for 180 days while AI app context is on (it is on). Step 3 is recorded, not cleared. Live run NOT AUTHORISED.
